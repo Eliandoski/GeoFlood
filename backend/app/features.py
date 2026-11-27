@@ -11,7 +11,9 @@ from . import __version__
 from .config import Settings
 from .geo.common import TEST_TAG, ValidationFailure, issue, sha256_file
 from .geo.grid import GridSpec, perimeter_from_geojson, perimeter_mask
-from .geo.variables import compute_source, statistics, write_preview, write_variable
+from .geo.spectral import compute_indices
+from .geo.terrain import compute_terrain
+from .geo.variables import STRETCH_FROM_P2, compute_source, statistics, write_preview, write_variable
 from .versions import native_versions
 
 log = logging.getLogger("geoflood.features")
@@ -40,16 +42,24 @@ def run_features(context: dict, gateway, settings: Settings, workdir: Path) -> s
         for item in context["inputs"]:
             asset = item.get("asset")
             if not asset:
-                raise ValidationFailure("missing_input", "Una capa de entrada no tiene su archivo reproyectado.")
-            source = workdir / f"{item['role']}.gpkg"
+                raise ValidationFailure("missing_input", "Una capa de entrada no tiene su archivo registrado.")
+            role = item["role"]
+            raster_input = role in ("elevation", "satellite")
+            source = workdir / f"{role}.{'tif' if raster_input else 'gpkg'}"
             gateway.download(asset["bucket"], asset["object_path"], source, settings.max_upload_bytes * 4)
             if sha256_file(source) != asset["sha256"]:
                 raise ValidationFailure("integrity", "Un archivo de entrada no coincide con el registrado (SHA-256).")
-            frame = gpd.read_file(source, engine="pyogrio").to_crs(spec.epsg)
-            computed, edge = compute_source(spec, mask, item["role"], frame.geometry.values, radius)
-            warnings += edge
-            inputs.append({"role": item["role"], "version_id": item["version_id"], "sha256": asset["sha256"]})
-            del frame
+            if role == "elevation":
+                resolution = float(run["parameters"].get("hydrology_resolution_m", 30))
+                computed, notes = compute_terrain(source, spec, mask, resolution, settings.max_hydrology_cells)
+            elif role == "satellite":
+                computed, notes = compute_indices(source, spec, mask, workdir)
+            else:
+                frame = gpd.read_file(source, engine="pyogrio").to_crs(spec.epsg)
+                computed, notes = compute_source(spec, mask, role, frame.geometry.values, radius)
+                del frame
+            warnings += notes
+            inputs.append({"role": role, "version_id": item["version_id"], "sha256": asset["sha256"]})
 
             for code, name, unit, values, parameters in computed:
                 stats = statistics(values)
@@ -63,7 +73,7 @@ def run_features(context: dict, gateway, settings: Settings, workdir: Path) -> s
                 } | ({TEST_TAG: "true"} if run["is_test_material"] else {})
                 write_variable(spec, values, raster, tags)
                 preview = workdir / f"{code}.png"
-                view = write_preview(spec, values, stats, preview)
+                view = write_preview(spec, values, stats, preview, from_p2=code in STRETCH_FROM_P2)
                 variables.append(
                     {
                         "code": code,
@@ -77,7 +87,7 @@ def run_features(context: dict, gateway, settings: Settings, workdir: Path) -> s
                         "preview_bounds": view["bounds"],
                         "scale": view["scale"],
                         "stats": stats,
-                        "parameters": parameters | {"source_role": item["role"]},
+                        "parameters": parameters | {"source_role": role},
                     }
                 )
 

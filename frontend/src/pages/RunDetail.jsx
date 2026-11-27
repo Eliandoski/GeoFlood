@@ -41,7 +41,7 @@ function Legend({ variable }) {
     <figcaption className="mb-2 font-bold">{name} <span className="font-normal text-muted">({unit})</span></figcaption>
     <div className="h-4 rounded-full border border-line" style={{ background: `linear-gradient(90deg, ${scale.colors.join(', ')})` }} />
     <div className="num mt-1 flex justify-between text-[13px]">{legendTicks(scale).map((tick, i) => <span key={i}>{tick}</span>)}</div>
-    <p className="mt-2 text-sm text-muted">Más oscuro = valor mayor.{scale.clipped_above && ' Los valores por encima del percentil 98 comparten el tono más oscuro.'}</p>
+    <p className="mt-2 text-sm text-muted">Más oscuro = valor mayor.{scale.clipped_above && ' Los valores por encima del percentil 98 comparten el tono más oscuro.'}{scale.clipped_below && ' Los inferiores al percentil 2, el más claro.'}</p>
   </figure>
 }
 
@@ -76,7 +76,7 @@ export default function RunDetail() {
   }
 
   return <div className="space-y-4">
-    <PageHeader title="Variables calculadas" subtitle={`${fmtDate(run.created_at)} · radio de densidad ${fmtNumber(run.parameters.density_radius_m, 0)} m`} back="/tecnico/variables" actions={<RefreshButton onClick={() => load()} loading={loading} />} />
+    <PageHeader title="Variables calculadas" subtitle={fmtDate(run.created_at)} back="/tecnico/variables" actions={<RefreshButton onClick={() => load()} loading={loading} />} />
     <p className="-mt-3 flex flex-wrap gap-2" aria-live="polite"><span className={`badge ${RUN_STATUS[run.status].tone}`} data-run-status={run.status}>{isRunning(run) && <span className="spinner" aria-hidden="true" />}{RUN_STATUS[run.status].label}</span>{run.is_test_material && <TestBadge />}</p>
     {isRunning(run) && <Notice kind="info">El servidor está calculando. Esta pantalla se actualiza sola.</Notice>}
     {run.status === 'failed' && <Notice kind="error" title="El cálculo no se completó">{run.error_message}</Notice>}
@@ -129,7 +129,9 @@ export default function RunDetail() {
         {run.run_inputs.map((i) => <li key={i.role} className="break-words">Entrada: <Link className="font-semibold text-plano underline" to={`/tecnico/capas/${i.layer_versions.id}`}>{i.layer_versions.layers.name} v{i.layer_versions.version_number}</Link></li>)}
         {run.processing_info?.grid && <li>Cuadrícula: <span className="num">{run.processing_info.grid.width} × {run.processing_info.grid.height}</span> celdas, {fmtNumber(run.processing_info.grid.cells_inside, 0)} dentro del perímetro</li>}
         {run.processing_info?.seconds != null && <li>Tiempo de cálculo: {fmtNumber(run.processing_info.seconds, 1)} s</li>}
-        <li>Distancia: euclidiana desde el centro de cada celda. Densidad: longitud de líneas en un círculo del radio indicado.</li>
+        {run.run_inputs.some((i) => ['waterways', 'road_network'].includes(i.role)) && <li>Distancia: euclidiana desde el centro de cada celda. Densidad: longitud de líneas en un círculo de {fmtNumber(run.parameters.density_radius_m, 0)} m de radio.</li>}
+        {run.run_inputs.some((i) => i.role === 'elevation') && <li>Terreno: analizado a {fmtNumber(run.parameters.hydrology_resolution_m, 1)} m, con relleno de depresiones y flujo múltiple; resultado llevado a la cuadrícula de 12,5 m.</li>}
+        {run.run_inputs.some((i) => i.role === 'satellite') && <li>NDVI = (B08 − B04) / (B08 + B04). NDBI = (B11 − B08) / (B11 + B08).</li>}
       </ul>
     </section>
   </div>

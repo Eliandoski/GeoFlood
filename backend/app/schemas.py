@@ -90,10 +90,19 @@ class VariablesRequest(BaseModel):
 
     waterways_version_id: UUID | None = None
     road_network_version_id: UUID | None = None
+    elevation_version_id: UUID | None = None
+    satellite_version_id: UUID | None = None
     density_radius_m: int = Field(default=500, ge=100, le=2000)
+    hydrology_resolution_m: float = Field(default=30, ge=12.5, le=90)
 
     @model_validator(mode="after")
     def _inputs(self):
-        if not (self.waterways_version_id or self.road_network_version_id):
-            raise ValueError("Elige al menos una capa de cauces o de vías")
+        chosen = (
+            self.waterways_version_id,
+            self.road_network_version_id,
+            self.elevation_version_id,
+            self.satellite_version_id,
+        )
+        if not any(chosen):
+            raise ValueError("Elige al menos una capa de entrada")
         return self

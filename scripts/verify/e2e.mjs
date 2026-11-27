@@ -216,8 +216,11 @@ try {
     await visibleText(page, 'Entidades que tocan el perímetro')
   })
 
-  await check('Variables: distancias y densidades calculadas desde el navegador', async () => {
+  await check('Variables: terreno, índices, distancias y densidades calculados desde el navegador', async () => {
+    ids.satellite = await importLayer(page, { category: 'satellite', name: 'Sentinel sintético', file: 'PRUEBA_sintetica_sentinel2.tif' })
     await page.goto(`${BASE}/tecnico/variables`)
+    await page.selectOption('#elevation', ids.elevation)
+    await page.selectOption('#satellite', ids.satellite)
     await page.selectOption('#waterways', ids.waterways)
     await page.selectOption('#road_network', ids.roads)
     await page.getByRole('button', { name: 'Calcular variables' }).click()
@@ -233,8 +236,10 @@ try {
     await page.waitForTimeout(2000)
     await page.screenshot({ path: join(OUT, '9-variables.png'), fullPage: true })
     const run = (await admin(`/rest/v1/analysis_runs?id=eq.${runId}&select=*,run_variables(*),run_inputs(*)`))[0]
-    assert.deepEqual(run.run_variables.map((v) => v.code).sort(), ['dens_drenaje', 'dens_vial', 'dist_cauces', 'dist_vias'])
-    assert.equal(run.run_inputs.length, 2)
+    assert.deepEqual(run.run_variables.map((v) => v.code).sort(), ['dens_drenaje', 'dens_vial', 'dist_cauces', 'dist_vias', 'elevacion', 'ndbi', 'ndvi', 'pendiente', 'spi', 'twi'])
+    assert.equal(run.run_inputs.length, 4)
+    await page.getByRole('button', { name: 'Índice topográfico de humedad (TWI)', exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('img.leaflet-image-layer')?.naturalWidth > 0)
     assert.equal(run.is_test_material, true)
     for (const variable of run.run_variables) {
       const response = await fetch(`${SB}/storage/v1/object/geodata/${variable.object_path}`, { headers: adminHeaders })

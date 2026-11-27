@@ -51,7 +51,8 @@ test('las geometrías por páginas se reúnen completas y en orden', async () =>
 
 test('la leyenda y los códigos de variables coinciden con el servidor', async () => {
   const { VARIABLE_ORDER, legendTicks } = await import('../src/lib/variables.js')
-  const server = readFileSync(join(root, '..', 'backend', 'app', 'geo', 'variables.py'), 'utf8')
+  const server = ['variables', 'terrain', 'spectral'].map((name) => readFileSync(join(root, '..', 'backend', 'app', 'geo', `${name}.py`), 'utf8')).join('\n')
   for (const code of VARIABLE_ORDER) assert.ok(server.includes(`"${code}"`), code)
+  assert.equal(legendTicks({ low: -0.5, high: 0.5, clipped_below: true })[0], `≤ ${(-0.5).toLocaleString('es-EC')}`)
   assert.deepEqual(legendTicks({ low: 0, high: 1200, clipped_above: true }), ['0', '600', '≥ 1.200'].map((t) => t.replace('1.200', (1200).toLocaleString('es-EC'))))
 })

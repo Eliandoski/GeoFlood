@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     max_features: int = 50_000
     max_raster_samples: int = 250_000_000
     max_grid_cells: int = 25_000_000
+    # Celdas de la ventana de análisis hidrológico (módulo 2)
+    max_hydrology_cells: int = 2_500_000
 
     @property
     def origins(self) -> list[str]:

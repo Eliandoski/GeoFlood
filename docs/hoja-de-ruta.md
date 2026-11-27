@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Estado: del módulo 2 están las **distancias y densidades** de cauces y vías. El resto no está implementado.
+Estado: el módulo 2 está **implementado** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). Falta decidir la variable de precipitación. Las fases siguientes no están implementadas.
 
 ## Antes de empezar
 

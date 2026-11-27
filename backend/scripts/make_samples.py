@@ -88,6 +88,29 @@ def main() -> None:
     rain = (20 + np.arange(36, dtype="float32").reshape(6, 6)).astype("float32")
     rain[2, 3] = -9999.0
     write_raster("PRUEBA_sintetica_precipitacion.tif", rain, -79.68, 0.99, 0.01, -9999.0)
+    # Imagen tipo Sentinel-2 (reflectancia × 10000) con bandas B04, B08 y B11 y una zona sin datos.
+    size = 600
+    x, y = np.meshgrid(np.linspace(0, 1, size), np.linspace(0, 1, size))
+    bands = np.stack([400 + 900 * x, 3200 - 1800 * x, 1500 + 1200 * y]).astype("uint16")
+    bands[:, 270:300, 270:300] = 0
+    with rasterio.open(
+        SAMPLES / "PRUEBA_sintetica_sentinel2.tif",
+        "w",
+        driver="GTiff",
+        width=size,
+        height=size,
+        count=3,
+        dtype="uint16",
+        crs="EPSG:32617",
+        transform=from_origin(647500, 108800, 10, 10),
+        nodata=0,
+        compress="deflate",
+        predictor=2,
+    ) as dataset:
+        dataset.write(bands)
+        for index, name in enumerate(("B04", "B08", "B11"), start=1):
+            dataset.set_band_description(index, name)
+        dataset.update_tags(GEOFLOOD_MATERIAL_PRUEBA="true", NOTA=NOTE)
     print(f"Muestras escritas en {SAMPLES}")
 
 

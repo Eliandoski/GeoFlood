@@ -108,6 +108,40 @@ Completa los datos entre corchetes.
 >
 > Atentamente, [nombre, contacto]
 
+## 4. Modelo digital de elevación
+
+- Archivo: `datos/elevacion/ALOS_PALSAR_RTC_AP_24566_F0000_dem_recorte_12_5m.tif` (2 385 × 2 556, 1,4 MB, EPSG:32617).
+- Origen: ASF DAAC, ALOS PALSAR RTC de alta resolución, escena `AP_24566_FBD_F0000_RT1` (adquirida el 4 de septiembre de 2010). Cubre el 100 % del rectángulo con margen de 10 km.
+- Proceso: recorte sin remuestreo del archivo `.dem.tif`.
+
+**Condiciones de uso** (texto de los metadatos de la escena, resumido): solo para investigación; **sin uso comercial** de los datos ni de productos derivados; **no se reproducen ni distribuyen a terceros**, salvo entre miembros nombrados del equipo de investigación u otros investigadores con un acuerdo similar. Hay que identificar que los datos fueron procesados por Alaska Satellite Facility. Atribución: *Includes Material © JAXA/METI*.
+
+Consecuencias para el proyecto (a confirmar con el docente o responsable):
+
+- No subir el archivo a GitHub ni compartirlo fuera del equipo.
+- En GeoFlood queda en almacenamiento privado: dar cuentas solo a miembros del equipo. Verificar que alojarlo en un servicio en la nube sea compatible con esas condiciones.
+- Si resultan incompatibles, usar un modelo de elevación con licencia abierta (por ejemplo, Copernicus DEM de 30 m) y documentar el cambio respecto a la ERS.
+
+**Características que declarar:**
+
+- No tiene detalle real de 12,5 m: es un modelo existente remuestreado y modificado para la corrección del radar. ASF indica que no sustituye a un modelo de elevación convencional.
+- Las alturas son **elipsoidales**: en este recorte el mar queda hacia los 13-14 m. No afecta de forma apreciable a la pendiente; sí a la elevación como variable absoluta.
+- El valor 0 está declarado como NoData; no hay ningún 0 en el recorte. Hay un 0,01 % de celdas negativas (mínimo −80 m), probablemente artefactos fuera del área urbana (en el perímetro: de 1 a 234 m).
+- La cuenca del río Esmeraldas es mucho mayor que el recorte: la acumulación de flujo del cauce principal no puede calcularse con estos datos.
+
+## 5. Sentinel-2
+
+- Archivo para importar: `datos/sentinel2/2026-05-03/S2_2026-05-03_B04_B08_B11_reflectancia_10m.tif` (1 080 × 1 294 × 3 bandas, 5,2 MB, EPSG:32617, 10 m).
+- Escena: `S2C_T17NPB_20260503T155220_L2A`, nivel L2A, línea base de procesamiento 05.12, del 3 de mayo de 2026.
+- Distribución: catálogo [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84), datos abiertos en AWS. No requiere cuenta.
+- Selección: de 252 escenas entre mayo y noviembre de 2026, es la que tiene mayor proporción del área urbana clasificada como despejada (99,9 %), confirmada visualmente.
+- Proceso: reflectancia = (DN − 1000) / 10000; se guarda reflectancia × 10000 en `uint16`. Nubes, sombras y píxeles sin dato según la banda SCL (solo se conservan las clases 4, 5, 6 y 7) quedan como NoData 0. B11 (20 m) se llevó a 10 m por vecino más cercano. Las bandas originales están en `bandas_originales/`.
+- Cobertura tras normalizar a 12,5 m sobre el área del INEC: 99,87 %.
+- Atribución: *Contiene datos Copernicus Sentinel modificados 2026*.
+- Limitaciones: una sola fecha, al final de la temporada de lluvias; representa la cobertura de ese día. La imagen es posterior a todos los registros del inventario (hasta julio de 2023).
+
+**Cuidado con la colección:** en `sentinel-2-c1-l2a` los valores incluyen el desfase de +1000; en `sentinel-2-l2a` ya está restado, aunque sus metadatos sigan declarándolo. Aquí se usó la primera.
+
 ## Pendiente
 
-Modelo digital de elevación, imágenes Sentinel-1 y Sentinel-2 y precipitación.
+Precipitación (y, en su caso, Sentinel-1).

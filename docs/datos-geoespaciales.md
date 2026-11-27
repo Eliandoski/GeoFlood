@@ -93,16 +93,43 @@ Bucket privado `geodata`:
 
 La ERS (RNF-BDD-002) pide geometrías en PostGIS y rásteres en almacenamiento de objetos: así queda.
 
-## Variables geoespaciales (RF-005, primera parte)
+## Variables geoespaciales (RF-005)
 
 Se calculan sobre la cuadrícula de referencia, solo en las celdas del perímetro (el resto es NoData `-9999`).
 
 | Código | Variable | Unidad | Método |
 |---|---|---|---|
+| `elevacion` | Elevación | m | DEM a la ventana de análisis y a la cuadrícula (bilineal) |
+| `pendiente` | Pendiente | grados | Horn, ventana 3 × 3, sobre el terreno sin rellenar |
+| `twi` | Índice topográfico de humedad | adimensional | ln(a / máx(tan β, 0,001)) |
+| `spi` | Índice de potencia de corriente | m | a · tan β |
+| `ndvi` | Vegetación | −1 a 1 | (B08 − B04) / (B08 + B04) |
+| `ndbi` | Zonas construidas | −1 a 1 | (B11 − B08) / (B11 + B08) |
 | `dist_cauces` | Distancia a cauces | m | Euclidiana exacta del centro de la celda al elemento más cercano; 0 dentro de un polígono de agua |
 | `dens_drenaje` | Densidad de drenaje | km/km² | Longitud de líneas en un círculo de radio R, dividida por el área de la ventana |
 | `dist_vias` | Distancia a vías | m | Igual que cauces |
 | `dens_vial` | Densidad vial | km/km² | Igual que drenaje |
+
+### Análisis hidrológico
+
+- Se calcula desde el DEM **original**, en una ventana de hasta 10 km alrededor de la cuadrícula, a 30 m por defecto (configurable de 12,5 a 90 m) y como máximo 2,5 millones de celdas.
+- Depresiones: inundación prioritaria con pendiente mínima (Barnes et al., 2014).
+- Flujo: dirección múltiple, reparto proporcional a pendiente^1,1 (Freeman, 1991). `a` es el área acumulada dividida por el ancho de celda.
+- El resultado se lleva a la cuadrícula de 12,5 m por interpolación bilineal; no añade detalle.
+- Se avisa del porcentaje de celdas cuya cuenca llega al borde del dato: allí TWI y SPI pueden estar subestimados.
+- El agua (mar, ríos, estuario) se trata como terreno: sus valores no son interpretables.
+
+### Imagen satelital
+
+La imagen debe identificar sus bandas como `B04`, `B08` y `B11` y contener reflectancia **sin desfase** (en Sentinel-2 L2A reciente, restar 1000 a los valores originales), con las nubes como NoData.
+
+### Contraste con datos reales (área INEC, 27 de noviembre de 2026)
+
+- El 92 % del 2 % de celdas con mayor TWI está a menos de 50 m de un cauce de OpenStreetMap (23 % en celdas al azar).
+- NDVI mediano dentro de los polígonos de río: −0,47; fuera: 0,36.
+- 10,2 % de las celdas con cuenca que llega al borde del DEM.
+
+### Distancias y densidades
 
 - Radio R: 500 m por defecto (100 a 2000 m). **Pendiente de validar** con quien asesore la hidrología.
 - Se usan todos los elementos, también los de fuera del perímetro, para evitar efectos de borde. Si los datos no se extienden lo suficiente, el cálculo lo avisa.

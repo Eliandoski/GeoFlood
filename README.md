@@ -1,6 +1,6 @@
 # GeoFlood-AI
 
-Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y la primera parte del **módulo 2: variables geoespaciales** (distancias y densidades de cauces y vías).
+Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades).
 
 Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
@@ -8,7 +8,7 @@ Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo rea
 
 | Parte | Estado |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (4 migraciones); registro público desactivado |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (5 migraciones); registro público desactivado |
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
 | API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
@@ -204,7 +204,7 @@ El sistema comprueba forma, validez, CRS, ubicación y superficie, pero **no pue
 
 ## Variables geoespaciales
 
-En el panel, **Variables** → elige la capa de cauces, la de vías y el radio de densidad → **Calcular variables**. Se usa la cuadrícula de referencia. Cada cálculo muestra sus mapas, estadísticas, avisos, entradas y archivos GeoTIFF. Los requiere el permiso `layers.process`; cualquier rol técnico puede consultarlos.
+En el panel, **Variables** → elige las entradas (elevación, imagen Sentinel-2, cauces, vías), la resolución del terreno y el radio de densidad → **Calcular variables**. Se usa la cuadrícula de referencia. Cada cálculo muestra sus mapas, estadísticas, avisos, entradas y archivos GeoTIFF. Los requiere el permiso `layers.process`; cualquier rol técnico puede consultarlos.
 
 ## Verificación
 

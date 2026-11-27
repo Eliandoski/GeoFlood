@@ -6,13 +6,13 @@ export const RUN_STATUS = {
   failed: { label: 'No completado', tone: 'bg-rose text-rose-ink' }
 }
 
-export const VARIABLE_ORDER = ['dist_cauces', 'dens_drenaje', 'dist_vias', 'dens_vial']
+export const VARIABLE_ORDER = ['elevacion', 'pendiente', 'twi', 'spi', 'ndvi', 'ndbi', 'dist_cauces', 'dens_drenaje', 'dist_vias', 'dens_vial']
 
 export const isRunning = (run) => run?.status === 'queued' || run?.status === 'running'
 
 const format = (value) => Number(value).toLocaleString('es-EC', { maximumFractionDigits: Math.abs(value) < 10 ? 2 : 0 })
 
 // Marcas de la leyenda: mínimo, centro y máximo de la escala de color.
-export function legendTicks({ low, high, clipped_above: clipped }) {
-  return [format(low), format((low + high) / 2), `${clipped ? '≥ ' : ''}${format(high)}`]
+export function legendTicks({ low, high, clipped_above: above, clipped_below: below }) {
+  return [`${below ? '≤ ' : ''}${format(low)}`, format((low + high) / 2), `${above ? '≥ ' : ''}${format(high)}`]
 }

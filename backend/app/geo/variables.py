@@ -171,7 +171,13 @@ def write_variable(spec: GridSpec, values: np.ndarray, destination: Path, tags: 
         dataset.update_tags(**tags)
 
 
-def write_preview(spec: GridSpec, values: np.ndarray, stats: dict, destination: Path, max_size: int = 900) -> dict:
+# Variables cuya escala de color empieza en el percentil 2 (pueden ser negativas o no partir de cero).
+STRETCH_FROM_P2 = {"elevacion", "ndvi", "ndbi", "twi"}
+
+
+def write_preview(
+    spec: GridSpec, values: np.ndarray, stats: dict, destination: Path, max_size: int = 900, from_p2: bool = False
+) -> dict:
     """PNG coloreado en WGS 84 para superponer en el mapa. Devuelve extensión y escala usada."""
     west, south, east, north = transform_bounds(spec.crs, "EPSG:4326", *spec.bounds, densify_pts=21)
     step = max(east - west, north - south) / min(max_size, max(spec.width, spec.height))
@@ -188,7 +194,7 @@ def write_preview(spec: GridSpec, values: np.ndarray, stats: dict, destination: 
         dst_nodata=NODATA,
         resampling=Resampling.nearest,
     )
-    low = stats["min"]
+    low = stats["p2"] if from_p2 else stats["min"]
     high = stats["p98"] if stats["p98"] > low else max(stats["max"], low + 1.0)
     valid = warped != NODATA
     scaled = np.clip((np.where(valid, warped, low) - low) / (high - low), 0, 1)
@@ -204,7 +210,13 @@ def write_preview(spec: GridSpec, values: np.ndarray, stats: dict, destination: 
             png.write(rgba)
     return {
         "bounds": [round(v, 8) for v in (west, south, east, north)],
-        "scale": {"low": low, "high": high, "colors": RAMP_HEX, "clipped_above": bool(stats["max"] > high)},
+        "scale": {
+            "low": low,
+            "high": high,
+            "colors": RAMP_HEX,
+            "clipped_above": bool(stats["max"] > high),
+            "clipped_below": bool(stats["min"] < low),
+        },
     }
 
 

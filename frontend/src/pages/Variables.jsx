@@ -9,6 +9,8 @@ import { supabase, unwrap } from '../lib/supabase'
 import { useAuth } from '../state/AuthContext'
 
 const INPUTS = [
+  ['elevation', 'elevation_version_id', 'Modelo de elevación', 'Genera elevación, pendiente, TWI y SPI.'],
+  ['satellite', 'satellite_version_id', 'Imagen Sentinel-2', 'Genera NDVI y NDBI. Requiere las bandas B04, B08 y B11.'],
   ['waterways', 'waterways_version_id', 'Capa de cauces', 'Genera distancia a cauces y densidad de drenaje.'],
   ['road_network', 'road_network_version_id', 'Capa de red vial', 'Genera distancia a vías y densidad vial.']
 ]
@@ -33,6 +35,7 @@ export default function Variables() {
   const { data, error, loading, load } = useLoad(fetchPage, [])
   const [choice, setChoice] = useState({})
   const [radius, setRadius] = useState('500')
+  const [resolution, setResolution] = useState('30')
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState('')
   const runs = data?.runs || []
@@ -49,7 +52,7 @@ export default function Variables() {
     event.preventDefault()
     setSending(true); setFailure('')
     try {
-      const body = { density_radius_m: Number(radius) }
+      const body = { density_radius_m: Number(radius), hydrology_resolution_m: Number(resolution) }
       INPUTS.forEach(([role, key]) => { if (selected(role)) body[key] = selected(role) })
       const created = await computeVariables(body)
       navigate(`/tecnico/variables/${created.run_id}`)
@@ -57,14 +60,14 @@ export default function Variables() {
   }
 
   return <>
-    <PageHeader title="Variables geoespaciales" subtitle="Distancias y densidades sobre la cuadrícula de 12,5 m." actions={<RefreshButton onClick={() => load()} loading={loading} />} />
+    <PageHeader title="Variables geoespaciales" subtitle="Terreno, índices espectrales, distancias y densidades sobre la cuadrícula de 12,5 m." actions={<RefreshButton onClick={() => load()} loading={loading} />} />
     {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
     {loading && !data && <ListSkeleton />}
 
     {data && can('layers.process') && (!data.grid
       ? <div className="mb-5"><Notice kind="info" title="Falta la cuadrícula">Importa primero un perímetro urbano.</Notice></div>
       : data.versions.length === 0
-        ? <div className="mb-5"><Notice kind="info" title="Faltan capas de entrada">Importa una capa de cauces o de red vial.</Notice></div>
+        ? <div className="mb-5"><Notice kind="info" title="Faltan capas de entrada">Importa un modelo de elevación, una imagen Sentinel-2, cauces o red vial.</Notice></div>
         : <form onSubmit={submit} className="card mb-6 space-y-4">
           <h2 className="text-lg font-bold">Nuevo cálculo</h2>
           {data.grid.is_test_material && <Notice kind="warn">La cuadrícula de referencia es de prueba: los resultados no sirven para el estudio.</Notice>}
@@ -74,6 +77,7 @@ export default function Variables() {
               {options(role).map((v) => <option key={v.id} value={v.id}>{v.layers.name} · v{v.version_number}{v.is_test_material ? ' (prueba)' : ''}</option>)}
             </Field>)}
           </div>
+          {selected('elevation') && <Field id="resolution" label="Resolución del análisis del terreno (m)" type="number" inputMode="decimal" min={12.5} max={90} step={0.5} required value={resolution} onChange={(e) => setResolution(e.target.value)} hint="30 m corresponde al dato de origen del DEM ALOS. Una cifra menor no añade detalle real." error="Escribe un valor entre 12,5 y 90." />}
           <Field id="radius" label="Radio de densidad (m)" type="number" inputMode="numeric" min={100} max={2000} step={50} required value={radius} onChange={(e) => setRadius(e.target.value)} hint="Entre 100 y 2000 m. 500 m es un valor inicial: confírmalo con quien asesore la hidrología." error="Escribe un valor entre 100 y 2000, en pasos de 50." />
           {failure && <Notice kind="error">{failure}</Notice>}
           {nothing && <p className="text-sm text-muted">Elige al menos una capa.</p>}
