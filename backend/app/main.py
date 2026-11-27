@@ -1,0 +1,155 @@
+"""API de GeoFlood-AI. Toda operación que modifica datos exige sesión y permiso."""
+
+import logging
+from contextlib import asynccontextmanager
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from . import __version__
+from .auth import Principal, TokenVerifier, get_principal, require
+from .config import Settings, get_settings
+from .errors import ApiError
+from .jobs import build_runner
+from .schemas import ImportRequest, ProcessRequest, safe_filename
+from .supabase import SupabaseGateway
+from .versions import native_versions
+
+log = logging.getLogger("geoflood.api")
+
+
+def create_app(settings: Settings | None = None, gateway=None, verifier=None, runner=None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        if hasattr(app.state.gateway, "close"):
+            app.state.gateway.close()
+
+    app = FastAPI(title="GeoFlood-AI API", version=__version__, lifespan=lifespan)
+    app.state.settings = settings
+    app.state.gateway = gateway or SupabaseGateway(settings)
+    app.state.verifier = verifier or TokenVerifier(settings.base_url)
+    app.state.runner = runner or build_runner(settings)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+
+    @app.exception_handler(ApiError)
+    async def api_error(_: Request, exc: ApiError):
+        return JSONResponse({"error": {"code": exc.code, "message": exc.message}}, status_code=exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_: Request, exc: RequestValidationError):
+        details = []
+        for error in exc.errors():
+            field = ".".join(str(part) for part in error["loc"] if part != "body")
+            text = str(error["msg"]).removeprefix("Value error, ")
+            details.append(f"{field}: {text}" if field else text)
+        return JSONResponse({"error": {"code": "invalid_request", "message": "; ".join(details)}}, status_code=422)
+
+    def start_job(version_id: str, kind: str, principal: Principal) -> dict:
+        gw = app.state.gateway
+        job_id = gw.rpc(
+            "request_job",
+            {
+                "p_actor": principal.user_id,
+                "p_version": version_id,
+                "p_kind": kind,
+                "p_stale_minutes": settings.job_stale_minutes,
+            },
+        )
+        try:
+            execution = app.state.runner.start(job_id)
+        except Exception as exc:
+            log.exception("No se pudo lanzar el trabajo %s", job_id)
+            message = "No se pudo iniciar el procesamiento en Cloud Run. Inténtalo de nuevo."
+            gw.rpc(
+                "fail_job",
+                {
+                    "p_job": job_id,
+                    "p_outcome": "failed",
+                    "p_code": "trigger_failed",
+                    "p_message": message,
+                    "p_errors": [{"code": "trigger_failed", "message": message}],
+                },
+            )
+            raise ApiError(502, "trigger_failed", message) from exc
+        if execution:
+            gw.rpc("set_job_execution", {"p_job": job_id, "p_ref": execution})
+        return {"job_id": job_id, "version_id": version_id, "status": "queued"}
+
+    def version_record(version_id: str) -> dict:
+        rows = app.state.gateway.select("layer_versions", {"id": f"eq.{version_id}", "select": "*"})
+        if not rows:
+            raise ApiError(404, "not_found", "La versión no existe.")
+        return rows[0]
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "version": __version__, "native": native_versions()}
+
+    @app.get("/v1/me")
+    def me(principal: Principal = Depends(get_principal)):
+        return {
+            "user_id": principal.user_id,
+            "full_name": principal.full_name,
+            "roles": list(principal.roles),
+            "permissions": sorted(principal.permissions),
+        }
+
+    @app.post("/v1/imports", status_code=201)
+    def create_import(body: ImportRequest, principal: Principal = Depends(require("layers.import"))):
+        if body.size_bytes > settings.max_upload_bytes:
+            limit = settings.max_upload_bytes // (1024 * 1024)
+            raise ApiError(413, "file_too_large", f"El archivo supera el límite de {limit} MB.")
+        payload = body.model_dump(mode="json") | {"filename": safe_filename(body.filename)}
+        created = app.state.gateway.rpc("create_upload", {"p_actor": principal.user_id, "p": payload})
+        return created | {"bucket": settings.storage_bucket}
+
+    @app.post("/v1/imports/{version_id}/process", status_code=202)
+    def process_import(
+        version_id: UUID, body: ProcessRequest, principal: Principal = Depends(require("layers.process"))
+    ):
+        version = version_record(str(version_id))
+        if body.object_path != version["upload_path"]:
+            raise ApiError(400, "path_mismatch", "La referencia no corresponde al archivo registrado.")
+        info = app.state.gateway.object_info(settings.storage_bucket, body.object_path)
+        if info is None:
+            raise ApiError(409, "file_missing", "El archivo todavía no está en Storage. Súbelo antes de procesar.")
+        if int(info.get("size") or 0) > settings.max_upload_bytes:
+            raise ApiError(413, "file_too_large", "El archivo subido supera el tamaño permitido.")
+        return start_job(str(version_id), "ingest", principal)
+
+    @app.post("/v1/layer-versions/{version_id}/normalize", status_code=202)
+    def normalize(version_id: UUID, principal: Principal = Depends(require("layers.process"))):
+        return start_job(str(version_id), "normalize", principal)
+
+    @app.post("/v1/layer-versions/{version_id}/publish")
+    def publish(version_id: UUID, principal: Principal = Depends(require("layers.publish"))):
+        app.state.gateway.rpc("publish_layer_version", {"p_actor": principal.user_id, "p_version": str(version_id)})
+        return {"version_id": str(version_id), "published": True}
+
+    @app.post("/v1/layer-versions/{version_id}/unpublish")
+    def unpublish(version_id: UUID, principal: Principal = Depends(require("layers.publish"))):
+        app.state.gateway.rpc("unpublish_layer_version", {"p_actor": principal.user_id, "p_version": str(version_id)})
+        return {"version_id": str(version_id), "published": False}
+
+    return app
+
+
+def __getattr__(name: str):
+    # `uvicorn app.main:app` crea la aplicación al pedirla; importar el módulo no exige credenciales.
+    if name == "app":
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+        globals()["app"] = create_app()
+        return globals()["app"]
+    raise AttributeError(name)

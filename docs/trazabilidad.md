@@ -1,0 +1,65 @@
+# Trazabilidad de requisitos · primera entrega
+
+Fecha de verificación: 27 de noviembre de 2026. Base: ERS ISO/IEC/IEEE 29148:2018 de GeoFlood-AI.
+
+**Estado:** *Implementado* = código y verificación ejecutada. *Parcial* = cubre una parte. *Sin verificar* = configurado, falta probarlo en la nube.
+
+Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supabase (transacción revertida) · **E** extremo a extremo en navegador, con API y worker locales contra Supabase real.
+
+## Implementados
+
+| Requisito | Dónde | Verificación | Estado |
+|---|---|---|---|
+| RF-001 Ingesta ráster | `backend/app/geo/raster.py` | U, E (elevación y precipitación sintéticas) | Implementado; falta probar con ALOS PALSAR y Sentinel-1/2 reales |
+| RF-002 Ingesta vectorial | `backend/app/geo/vector.py` | U (las 4 categorías), E (perímetro, cauces, red vial) | Implementado; falta el perímetro oficial |
+| RF-003 Normalización a 12,5 m | `geo/grid.py`, `geo/raster.py` | U, E, `check_outputs.py` sobre archivos de Storage | Implementado |
+| RF-004 Versionado y metadatos | migración `…0002` | U, S, E | Implementado |
+| RF-013 Autorización por roles | migraciones, `app/auth.py` | U, S, E (positivos y negativos) | Implementado |
+| RIE-UI-003 Errores sin resultados incompletos | cierre transaccional `complete_ingest` | U, E | Implementado |
+| RIE-UI-004 Adaptación móvil | `frontend/` | E a 390 px, sin desplazamiento horizontal | Implementado |
+| RNF-BDD-001 Integridad | claves foráneas y restricciones | S | Implementado |
+| RNF-BDD-002 PostGIS, GiST y objetos | migración `…0002` | S, E | Implementado |
+| RNF-BDD-003 Metadatos | `layer_versions`, `layer_assets` | E | Implementado |
+| RNF-CAL-005 JWT y RBAC | `app/auth.py`, RLS | U, S, E | Implementado |
+| RNF-CAL-006 Cobertura ≥ 80 % | `backend/tests` | 87 % del backend | Implementado en backend; el frontend no tiene medición |
+| RNF-OTR-004 Licencias | `license_terms`, exigidas al publicar | S | Implementado |
+| RNF-OTR-005 Datos personales | vista pública sin cuentas ni atributos | S, E | Implementado |
+
+## Parciales o sin verificar
+
+| Requisito | Situación |
+|---|---|
+| RF-011 Publicación en visor | Capas vectoriales publicables; sin mapas de susceptibilidad ni filtros por clase. La publicación se probó en SQL y el dibujo en el visor con respuestas simuladas; falta publicar una capa real (el material sintético no se publica) |
+| RF-012 Exportación | Descarga de originales y derivados; sin reportes ni GeoTIFF/GeoJSON de resultados |
+| RF-014 Auditoría | Bitácora de importaciones, trabajos, publicaciones y roles; sin pantalla de consulta |
+| RF-015 Autenticación | Inicio y cierre de sesión con Supabase Auth (JWT firmados ES256); no es un proveedor OIDC externo |
+| RF-016 Gestión de cuentas | Alta en Supabase y roles por SQL; sin pantalla de administración |
+| RIE-UI-001 Visor SIG | Mapa navegable y filtro por capa; leyenda de cinco clases pendiente |
+| RIE-SW-001 Identidad | Igual que RF-015 |
+| RIE-SW-002 Formatos y WMS/WFS | Importa GeoTIFF, GeoJSON y GeoPackage; **WMS/WFS pendientes** |
+| RIE-CM-001 HTTPS | Lo aportan Vercel, Cloud Run y Supabase; CSP y HSTS configurados. Sin verificar en despliegue |
+| RNF-USA-002 Interpretación | Aviso en el visor sobre susceptibilidad y alertas; se completará con los mapas |
+| RNF-REN-001 Consulta < 1,5 s | Una página de geometrías tarda decenas de milisegundos en la base con 20 000 líneas; falta medir de extremo a extremo con la carga acordada |
+| RNF-REN-002 Proceso < 15 min | El job tiene límite de 15 min; falta medir con datos y equipo de referencia |
+| RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM y SHAP en fases siguientes |
+| RNF-RES-002 Contenedores | `Dockerfile` con versiones fijadas; **imagen sin construir** |
+| RNF-CAL-008 Portabilidad | Una sola imagen para API y job; sin verificar en la nube |
+| RNF-OTR-001 Idioma | Interfaz en español (algunos mensajes técnicos de GEOS aparecen en inglés) |
+| RNF-OTR-002 Actualización | Nuevas versiones y renormalización disponibles |
+
+## Pendientes
+
+RF-005 a RF-010 (módulos 2 a 4), RIE-UI-002 (SHAP), RNF-BDD-004 (respaldo y restauración), RNF-RES-003 (WMS/WFS), RNF-CAL-001 a 004 y 007, RNF-OTR-003 (incidentes). Ver [hoja de ruta](hoja-de-ruta.md).
+
+## Decisiones que la ERS dejaba abiertas
+
+Validar con las partes interesadas:
+
+| Tema | Decisión adoptada |
+|---|---|
+| Delimitación | Perímetro urbano completo (sin piloto parcial) |
+| CRS de la cuadrícula | EPSG:32617 |
+| Remuestreo | Tabla en [datos geoespaciales](datos-geoespaciales.md) |
+| Quién publica | `admin` y `data_admin`; el analista importa y procesa |
+| Autenticación | Supabase Auth |
+| Límite de archivo | 50 MB |

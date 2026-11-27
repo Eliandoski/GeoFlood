@@ -1,0 +1,103 @@
+# Datos geoespaciales
+
+## Capas admitidas
+
+| Categoría | Tipo | Geometrías o contenido | Formatos |
+|---|---|---|---|
+| Perímetro urbano | Vector | Polygon, MultiPolygon | GeoJSON, GeoPackage, Shapefile (ZIP) |
+| Inventario de inundaciones | Vector | Puntos o polígonos | Igual |
+| Cauces | Vector | Líneas o polígonos | Igual |
+| Red vial | Vector | Líneas | Igual |
+| Elevación | Ráster | 1–32 bandas | GeoTIFF |
+| Imagen satelital | Ráster | 1–32 bandas | GeoTIFF |
+| Precipitación | Ráster | 1–32 bandas | GeoTIFF |
+
+## Validación
+
+El archivo se **rechaza** (estado *Rechazada*, sin guardar geometrías) cuando:
+
+- no corresponde al formato declarado o está dañado;
+- no declara un CRS identificable. Un GeoJSON sin CRS se interpreta como WGS 84 (RFC 7946) solo si sus coordenadas son longitudes y latitudes posibles;
+- no tiene entidades, hay entidades sin geometría o el tipo no corresponde a la categoría;
+- alguna geometría no es válida (no se corrige automáticamente: se informa la causa);
+- queda fuera de la ventana de estudio (lon −79,85 a −79,45; lat 0,75 a 1,15);
+- el perímetro mide menos de 0,5 km² o más de 600 km²;
+- un ráster no está georreferenciado, es todo NoData o supera 250 millones de valores.
+
+Los rásteres se leen restringidos al controlador GeoTIFF y los vectores se comprueban por su contenido, para que un archivo disfrazado (por ejemplo, un VRT) no se abra.
+
+La ventana de estudio es un control de ubicación. **No** delimita el área urbana: eso lo hace el perímetro oficial.
+
+## Cuadrícula común (RF-003)
+
+| Propiedad | Valor |
+|---|---|
+| CRS | EPSG:32617 (WGS 84 / UTM 17 N; la ciudad está al norte del ecuador) |
+| Celda | 12,5 m × 12,5 m |
+| Origen | Límites del perímetro redondeados a múltiplos de 12,5 m |
+| Máscara | Toda celda que el perímetro toca, incluidas las del borde (cobertura completa) |
+
+Cada versión válida del perímetro genera su cuadrícula y su máscara (GeoTIFF). La **cuadrícula de referencia** se elige así: perímetro real antes que material de prueba; publicado antes que no publicado; y el más reciente. Un ráster alineado a otra cuadrícula aparece como *Cuadrícula anterior* y puede volver a normalizarse.
+
+## Remuestreo y NoData
+
+| Valores | Origen frente a 12,5 m | Método |
+|---|---|---|
+| Continuos (elevación, reflectancia, lluvia) | Más fino (< 11,25 m) | Promedio de píxeles válidos |
+| Continuos | Igual o más grueso | Bilineal |
+| Categóricos | Más fino | Moda |
+| Categóricos | Igual o más grueso | Vecino más cercano |
+| Máscara de validez | Siempre | Vecino más cercano |
+
+**Regla de NoData:** una celda es NoData si el píxel de origen bajo su centro es NoData, si queda fuera del archivo o fuera del perímetro. Los huecos no se rellenan por interpolación.
+
+- Salida continua: `float32`, NoData `-9999`.
+- Salida categórica: conserva el tipo y un valor NoData que no coincida con ninguna clase.
+- NaN no declarado como NoData se trata como NoData y se avisa.
+- Interpolar lluvia o elevación gruesa a 12,5 m **no añade detalle**; la resolución original queda registrada.
+
+La **cobertura** es el porcentaje de celdas del perímetro con dato en todas las bandas.
+
+Los vectores se reproyectan a EPSG:32617 (GeoPackage derivado). Se convertirán en ráster al calcular distancias y densidades (módulo 2).
+
+## Modelo de datos (RF-004)
+
+```
+data_sources 1─N layer_versions N─1 layers
+layer_versions 1─N layer_assets    (cada objeto de Storage; derived_from → original)
+layer_versions 1─N layer_features  (PostGIS, EPSG:4326, índice GiST)
+layer_versions 1─N import_jobs
+perímetro (layer_version) 1─1 grids 1─N layer_assets
+audit_log                          (solo se agregan filas)
+```
+
+Cada versión registra fuente, fecha, enlace, condiciones de uso, CRS original y procesado, extensión, cobertura, estado de validación, errores y avisos. Cada archivo registra ruta, tamaño, SHA-256, método y versiones de GDAL, PROJ y GEOS.
+
+Estados de una versión: `awaiting_upload` → `queued` → `processing` → `valid` | `invalid` | `failed`.
+
+- Los originales no se sobrescriben: no hay políticas de actualización ni borrado para el navegador.
+- Una versión rechazada se corrige cargando una versión nueva.
+- Solo se publica una versión por capa. El material de prueba tiene prohibida la publicación por una restricción de la base.
+
+Un archivo se marca automáticamente como material de prueba si contiene la propiedad `material_prueba` (vector) o la etiqueta `GEOFLOOD_MATERIAL_PRUEBA` (GeoTIFF).
+
+## Almacenamiento
+
+Bucket privado `geodata`:
+
+- `uploads/<usuario>/<versión>/<archivo>`: originales. El navegador solo puede subir la ruta que la API registró para esa persona.
+- `processed/<versión>/<trabajo>/<archivo>`: derivados.
+
+La ERS (RNF-BDD-002) pide geometrías en PostGIS y rásteres en almacenamiento de objetos: así queda.
+
+## Versiones nativas
+
+| Componente | En el contenedor |
+|---|---|
+| Python | 3.12.16 (imagen fijada por digest) |
+| Rasterio / GDAL / PROJ | 1.5.2 / 3.12.2 / 9.8.1 |
+| pyogrio / GDAL | 0.13.0 / 3.12.4 |
+| pyproj / PROJ | 3.8.0 / 9.8.1 |
+| Shapely / GEOS | 2.2.0 / 3.14.1 |
+
+Se obtienen de los wheels de Linux fijados con hash en `requirements.txt`; el build falla si cambian (`python -m app.versions --check`). En Windows los mismos paquetes traen PROJ 9.7.1.

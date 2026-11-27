@@ -1,0 +1,53 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "material_prueba": true,
+    "nota": "MATERIAL DE PRUEBA SINTÉTICO. No es el perímetro oficial ni un dato real."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -79.67,
+      0.955
+     ],
+     [
+      -79.652,
+      0.962
+     ],
+     [
+      -79.633,
+      0.958
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "material_prueba": true,
+    "nota": "MATERIAL DE PRUEBA SINTÉTICO. No es el perímetro oficial ni un dato real."
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -79.65,
+      0.945
+     ],
+     [
+      -79.652,
+      0.962
+     ],
+     [
+      -79.646,
+      0.979
+     ]
+    ]
+   }
+  }
+ ]
+}

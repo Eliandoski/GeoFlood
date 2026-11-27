@@ -1,0 +1,44 @@
+import { Suspense, lazy, useEffect } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import Shell from './components/Shell'
+import { Empty, ListSkeleton, Notice } from './components/ui'
+import { isConfigured } from './lib/env'
+import PublicViewer from './pages/PublicViewer'
+import { useAuth } from './state/AuthContext'
+
+// El panel técnico se descarga solo cuando se usa.
+const Login = lazy(() => import('./pages/Login'))
+const Layers = lazy(() => import('./pages/Layers'))
+const NewImport = lazy(() => import('./pages/NewImport'))
+const VersionDetail = lazy(() => import('./pages/VersionDetail'))
+
+const Loading = () => <div className="mx-auto max-w-3xl p-6"><ListSkeleton /></div>
+
+function Technical({ children }) {
+  const { session, access, error, can, reload, signOut } = useAuth()
+  const location = useLocation()
+  if (session === undefined) return <Loading />
+  if (!session) return <Navigate to="/acceso" replace state={{ from: location.pathname }} />
+  if (error) return <Shell><Notice kind="error" action={<button type="button" className="btn-secondary" onClick={reload}>Reintentar</button>}>{error}</Notice></Shell>
+  if (!access) return <Loading />
+  if (!can('layers.read')) return <Shell><Empty title="Tu cuenta no tiene un rol asignado" action={<button type="button" className="btn-secondary" onClick={signOut}>Cerrar sesión</button>}>Pide a quien administra el sistema que te asigne un rol para ver las capas internas.</Empty></Shell>
+  return <Shell><Suspense fallback={<ListSkeleton />}>{children}</Suspense></Shell>
+}
+
+export default function App() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  if (!isConfigured) return <main className="mx-auto max-w-lg p-6"><Notice kind="error" title="Falta la configuración">Define <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> y vuelve a compilar.</Notice></main>
+
+  return <Suspense fallback={<Loading />}>
+    <Routes>
+      <Route path="/" element={<PublicViewer />} />
+      <Route path="/acceso" element={<Login />} />
+      <Route path="/tecnico" element={<Technical><Layers /></Technical>} />
+      <Route path="/tecnico/importar" element={<Technical><NewImport /></Technical>} />
+      <Route path="/tecnico/capas/:id" element={<Technical><VersionDetail /></Technical>} />
+      <Route path="*" element={<main className="mx-auto max-w-lg p-6"><Empty title="Esta página no existe" action={<Link to="/" className="btn-primary">Ir al visor</Link>} /></main>} />
+    </Routes>
+  </Suspense>
+}

@@ -1,0 +1,56 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "material_prueba": true,
+    "nota": "MATERIAL DE PRUEBA SINTÉTICO. No es el perímetro oficial ni un dato real.",
+    "nombre": "Perímetro sintético"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.668,
+       0.948
+      ],
+      [
+       -79.652,
+       0.942
+      ],
+      [
+       -79.636,
+       0.949
+      ],
+      [
+       -79.63,
+       0.962
+      ],
+      [
+       -79.637,
+       0.976
+      ],
+      [
+       -79.653,
+       0.982
+      ],
+      [
+       -79.667,
+       0.975
+      ],
+      [
+       -79.673,
+       0.961
+      ],
+      [
+       -79.668,
+       0.948
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

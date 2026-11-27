@@ -1,0 +1,35 @@
+import { API_URL } from './env'
+import { supabase } from './supabase'
+
+export class ApiError extends Error {
+  constructor(message, code, status) {
+    super(message)
+    this.code = code
+    this.status = status
+  }
+}
+
+async function request(path, body) {
+  if (!API_URL) throw new ApiError('El servicio de procesamiento todavía no está configurado (VITE_API_URL).', 'api_not_configured')
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new ApiError('Tu sesión terminó. Vuelve a ingresar.', 'missing_token', 401)
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    })
+  } catch {
+    throw new ApiError('No se pudo contactar la API. Revisa tu conexión e inténtalo de nuevo.', 'api_unreachable')
+  }
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) throw new ApiError(payload?.error?.message || `La API respondió con un error (${response.status}).`, payload?.error?.code, response.status)
+  return payload
+}
+
+export const createImport = (body) => request('/v1/imports', body)
+export const processImport = (versionId, objectPath) => request(`/v1/imports/${versionId}/process`, { object_path: objectPath })
+export const normalizeVersion = (versionId) => request(`/v1/layer-versions/${versionId}/normalize`)
+export const setPublished = (versionId, published) => request(`/v1/layer-versions/${versionId}/${published ? 'publish' : 'unpublish'}`)

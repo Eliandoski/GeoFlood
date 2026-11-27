@@ -1,0 +1,26 @@
+# Dependencias y compilados
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Secretos y entornos locales (nunca al repositorio)
+.env
+.env.*
+!.env.example
+*.key
+service-account*.json
+
+# Herramientas
+supabase/.temp/
+supabase/.branches/
+.vercel/
+.gcloud/
+
+# Salidas locales
+backend/tmp/
+*.log
+scripts/verify/salida/

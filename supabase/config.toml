@@ -1,0 +1,6 @@
+# Configuración del CLI de Supabase para GeoFlood-AI.
+# Proyecto independiente: no reutilices el de otra aplicación.
+project_id = "geoflood"
+
+[db]
+major_version = 17

@@ -1,0 +1,46 @@
+// Comprobaciones estáticas de la configuración que protege el visor.
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { ACCEPT, CATEGORIES, isBusy } from '../src/lib/labels.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const sources = readdirSync(join(root, 'src'), { recursive: true })
+  .filter((name) => /\.(jsx?|css)$/.test(name))
+  .map((name) => [name, readFileSync(join(root, 'src', name), 'utf8')])
+
+test('el navegador nunca usa la clave secreta', () => {
+  for (const [name, text] of sources) assert.doesNotMatch(text, /sb_secret_|service_role|SUPABASE_SECRET/, name)
+})
+
+test('las categorías coinciden con las que admite la API', () => {
+  const schema = readFileSync(join(root, '..', 'backend', 'app', 'schemas.py'), 'utf8')
+  const accepted = [...schema.match(/Category = Literal\[([\s\S]*?)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])
+  assert.deepEqual(Object.keys(CATEGORIES).sort(), accepted.sort())
+  assert.equal(ACCEPT.raster, '.tif,.tiff')
+})
+
+test('Vercel exige HTTPS y una política de contenido restrictiva', () => {
+  const config = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
+  const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
+  assert.match(headers['Content-Security-Policy'], /script-src 'self'/)
+  assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/)
+  assert.match(headers['Strict-Transport-Security'], /max-age=\d+/)
+})
+
+test('se sondea mientras hay trabajo pendiente en el servidor', () => {
+  assert.ok(isBusy({ status: 'queued' }))
+  assert.ok(isBusy({ status: 'valid', normalization_status: 'processing' }))
+  assert.ok(!isBusy({ status: 'valid', normalization_status: 'done' }))
+})
+
+test('las geometrías por páginas se reúnen completas y en orden', async () => {
+  const { collectPages } = await import('../src/lib/geometry.js')
+  const asked = []
+  const pages = { '-1': { features: [1, 2], next: 1 }, 1: { features: [3], next: null } }
+  const result = await collectPages(async (after) => { asked.push(after); return pages[after] })
+  assert.deepEqual(result.features, [1, 2, 3])
+  assert.deepEqual(asked, [-1, 1])
+})

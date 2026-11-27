@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.woff2 binary
+*.tif binary
+*.gpkg binary
+*.zip binary

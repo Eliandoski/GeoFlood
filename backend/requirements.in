@@ -1,0 +1,17 @@
+# Dependencias de ejecución. requirements.txt se genera a partir de este archivo:
+#   uv pip compile requirements.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes -o requirements.txt
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+httpx==0.29.0
+pyjwt[crypto]==2.15.1
+google-auth[requests]==2.63.1
+# Pila geoespacial: estas versiones fijan GDAL, PROJ y GEOS (ver app/versions.py).
+rasterio==1.5.2
+pyogrio==0.13.0
+pyproj==3.8.0
+shapely==2.2.0
+geopandas==1.2.0
+numpy==2.5.5
+pandas==3.1.1

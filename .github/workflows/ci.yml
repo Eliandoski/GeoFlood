@@ -1,0 +1,59 @@
+name: Verificación
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (pruebas y contenedor)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias fijadas
+        run: |
+          pip install --require-hashes --only-binary=:all: -r backend/requirements.txt
+          pip install pytest==9.2.0 pytest-cov==7.1.0 ruff==0.17.6
+      - name: Estilo
+        working-directory: backend
+        run: ruff check . && ruff format --check .
+      - name: Pruebas y cobertura
+        working-directory: backend
+        run: pytest -q -W ignore::PendingDeprecationWarning --cov=app --cov-fail-under=80
+      - name: Construir la imagen (comprueba GDAL, PROJ y GEOS)
+        run: docker build -t geoflood-backend backend
+      - name: Arrancar el contenedor y consultar /health
+        run: |
+          docker run -d --name api -p 8080:8080 \
+            -e SUPABASE_URL=https://ejemplo.supabase.co -e SUPABASE_SECRET_KEY=sb_secret_ejemplo \
+            -e JOB_RUNNER=local geoflood-backend
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/health && exit 0; sleep 1; done
+          docker logs api
+          exit 1
+
+  frontend:
+    name: Frontend (pruebas y compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ejemplo.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ejemplo
