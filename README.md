@@ -10,10 +10,10 @@ Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo rea
 |---|---|
 | Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (3 migraciones); registro público desactivado |
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
-| API y procesamiento en Render (plan gratuito) | Configurado en `render.yaml`, **pendiente de crear el servicio** |
+| API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
 | Flujo navegador → API → worker → PostGIS → mapa | Verificado con API, worker y visor **locales** contra el Supabase real, antes de incorporar la cola de trabajos |
-| Imagen de Docker | La construye y arranca GitHub Actions; revisa que el flujo esté en verde |
+| Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Perímetro urbano oficial | **Pendiente**: solo se ha probado con geometrías sintéticas |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -162,7 +162,7 @@ Cada `git push` a `main` vuelve a desplegar cuando GitHub Actions termina en ver
 En Vercel, **Settings → Environment Variables**, define `VITE_API_URL` con la URL de Render (sin barra final) y haz **Redeploy**.
 
 - Las vistas previas de Vercel tienen otra dirección: para que puedan usar la API, añádela a `ALLOWED_ORIGINS` en Render.
-- Si usas un dominio propio para la API, añádelo a `connect-src` en `frontend/vercel.json` (hoy admite `*.supabase.co`, `*.onrender.com` y `*.run.app`).
+- `connect-src` en `frontend/vercel.json` autoriza solo este proyecto de Supabase y `https://geoflood-api-cup5.onrender.com`. Si cambia cualquiera de las dos direcciones, actualízalo ahí.
 
 <details>
 <summary>Alternativa: Google Cloud Run (requiere cuenta de facturación)</summary>
@@ -177,7 +177,7 @@ export ALLOWED_ORIGINS=https://geoflood-esmeraldas.vercel.app
 bash deploy/deploy-cloudrun.sh
 ```
 
-El script guarda la clave secreta en Secret Manager, construye la imagen y despliega el servicio `geoflood-api` (1 CPU, 1 GiB) y el job `geoflood-worker` (2 CPU, 4 GiB, 15 minutos, sin reintentos), con `roles/run.jobsExecutorWithOverrides` para la API. Región por defecto: `northamerica-northeast1`. Define en Vercel `VITE_API_URL` y `VITE_MAX_UPLOAD_MB=50`. Si falla porque una cuenta de servicio recién creada «no existe», repítelo pasado un minuto.
+El script guarda la clave secreta en Secret Manager, construye la imagen y despliega el servicio `geoflood-api` (1 CPU, 1 GiB) y el job `geoflood-worker` (2 CPU, 4 GiB, 15 minutos, sin reintentos), con `roles/run.jobsExecutorWithOverrides` para la API. Región por defecto: `northamerica-northeast1`. Define en Vercel `VITE_API_URL` y `VITE_MAX_UPLOAD_MB=50`, y añade esa dirección a `connect-src` en `frontend/vercel.json`. Si falla porque una cuenta de servicio recién creada «no existe», repítelo pasado un minuto.
 
 </details>
 
