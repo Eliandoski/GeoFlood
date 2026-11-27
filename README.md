@@ -231,7 +231,7 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados (27 de noviembre de 2026): 102 pruebas del backend (89 % de cobertura), 6 del frontend, reglas SQL de acceso, rendimiento y variables, y 22 de 22 verificaciones desde el navegador (Microsoft Edge), con API y worker locales contra el Supabase real.
+Resultados (27 de noviembre de 2026): 113 pruebas del backend (91 % de cobertura), 6 del frontend, reglas SQL de acceso, rendimiento y variables, y 22 de 22 verificaciones desde el navegador (Microsoft Edge), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
 
 ## Límites conocidos
 

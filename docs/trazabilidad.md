@@ -43,7 +43,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RIE-CM-001 HTTPS | Verificado en Vercel (redirección, CSP y HSTS), en la API de Render (redirección) y en Supabase |
 | RNF-USA-002 Interpretación | Aviso en el visor sobre susceptibilidad y alertas; se completará con los mapas |
 | RNF-REN-001 Consulta < 1,5 s | Una página de geometrías tarda decenas de milisegundos en la base con 20 000 líneas; falta medir de extremo a extremo con la carga acordada |
-| RNF-REN-002 Proceso < 15 min | En Render el trabajo se corta a los 12 min; con 0,1 CPU no se garantiza el objetivo. Falta medirlo |
+| RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). No incluye entrenamiento ni inferencia del modelo |
 | RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM y SHAP en fases siguientes |
 | RNF-RES-002 Contenedores | `Dockerfile` con versiones fijadas; imagen construida y en ejecución en Render |
 | RNF-CAL-008 Portabilidad | Una sola imagen para Render y Cloud Run; verificada en Render, no en Cloud Run |
