@@ -8,11 +8,12 @@ Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo rea
 
 | Parte | Estado |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (3 migraciones) |
-| Flujo navegador → API → worker → PostGIS → mapa | Verificado con API, worker y visor **locales** contra el Supabase real |
-| API y trabajo en Google Cloud Run | Configurado, **sin desplegar** |
-| Visor en Vercel | Configurado, **sin desplegar** |
-| Imagen de Docker | Definida, **sin construir** (la construye el flujo de GitHub Actions o Cloud Build) |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (3 migraciones); registro público desactivado |
+| Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
+| API y procesamiento en Render (plan gratuito) | Configurado en `render.yaml`, **pendiente de crear el servicio** |
+| Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
+| Flujo navegador → API → worker → PostGIS → mapa | Verificado con API, worker y visor **locales** contra el Supabase real, antes de incorporar la cola de trabajos |
+| Imagen de Docker | La construye y arranca GitHub Actions; revisa que el flujo esté en verde |
 | Perímetro urbano oficial | **Pendiente**: solo se ha probado con geometrías sintéticas |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -22,26 +23,30 @@ Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
 ```
 Navegador (Vercel: React + Vite + Tailwind + Leaflet)
  │  1. Inicia sesión ─────────────────────────────► Supabase Auth
- │  2. Registra la importación ───────────────────► API FastAPI (Cloud Run)
+ │  2. Registra la importación ───────────────────► API FastAPI (Render)
  │  3. Sube el archivo (TUS, ruta autorizada) ────► Supabase Storage privado
- │  4. Pide procesar con la referencia ───────────► API ──► Cloud Run Job
+ │  4. Pide procesar con la referencia ───────────► API ──► cola ──► worker
+ │                                                      (mismo contenedor, de uno en uno)
  │                                                          │ descarga, valida, normaliza
  │                                                          ▼
  └─ 5. Lee estado, metadatos y geometrías ◄────── PostgreSQL + PostGIS (RLS)
 ```
 
 - El navegador **solo lee** de la base. Toda escritura pasa por funciones SQL que ejecuta el backend y que vuelven a comprobar el permiso de la persona.
-- La clave secreta de Supabase existe únicamente en Secret Manager (Cloud Run).
+- La clave secreta de Supabase existe únicamente en el entorno del backend (Render).
 - El visor público usa dos funciones que devuelven solo capas publicadas, sin atributos de origen ni datos de cuentas.
+
+**Cambio respecto al diseño inicial:** se preveía Google Cloud Run (servicio y Jobs). Como exige una cuenta de facturación, la API y el procesamiento se alojan en Render con el mismo `Dockerfile`. El modo se elige con `JOB_RUNNER` (`local` o `cloudrun`).
 
 ## Estructura
 
-| Carpeta | Contenido |
+| Carpeta o archivo | Contenido |
 |---|---|
 | `frontend/` | Visor público y panel técnico (carpeta raíz en Vercel) |
 | `backend/` | API, worker, procesamiento geoespacial, `Dockerfile` y pruebas |
+| `render.yaml` | Configuración del servicio en Render |
 | `supabase/` | Migraciones y pruebas SQL |
-| `deploy/` | Script de despliegue para Cloud Shell |
+| `deploy/` | Despliegue alternativo en Cloud Run |
 | `samples/` | Archivos **sintéticos** para probar desde el navegador |
 | `scripts/verify/` | Verificación de extremo a extremo |
 | `docs/` | Datos geoespaciales, trazabilidad y hoja de ruta |
@@ -50,7 +55,7 @@ Variables de entorno: [.env.example](.env.example).
 
 ## Puesta en producción
 
-Orden recomendado: GitHub → cuentas en Supabase → Vercel → Cloud Run → conectar Vercel con la API. No necesitas instalar Python, Docker ni PostgreSQL.
+Orden recomendado: GitHub → cuentas en Supabase → Vercel → Render → conectar Vercel con la API. No necesitas instalar Python, Docker ni PostgreSQL.
 
 ### 1. Subir a GitHub
 
@@ -117,36 +122,64 @@ npx supabase@3.4.0 db query --linked -f supabase/tests/rendimiento_geojson.sql  
 
 Cada `git push` a `main` vuelve a desplegar. **Nunca** pongas la clave secreta en Vercel.
 
-### 4. API y trabajo en Cloud Run
+### 4. API y procesamiento en Render
 
-Necesitas un proyecto de Google Cloud con facturación activa. Abre [Cloud Shell](https://shell.cloud.google.com) y ejecuta:
+Plan gratuito. La documentación consultada no exige tarjeta; si el registro la pide, no continúes.
+
+1. Entra en <https://dashboard.render.com> con tu cuenta de GitHub y autoriza el acceso al repositorio.
+2. **New → Blueprint**, elige el repositorio. Render leerá `render.yaml`.
+3. Cuando pida `SUPABASE_SECRET_KEY`, pega la clave secreta (Supabase → Settings → API Keys → *Secret keys*). Solo ahí.
+4. Aplica el Blueprint y espera a que el servicio quede **Live**.
+5. Abre `https://TU-SERVICIO.onrender.com/health`: debe responder `{"status":"ok",…}`. `/health/native` muestra las versiones de GDAL y PROJ.
+
+<details>
+<summary>Crear el servicio a mano (si el Blueprint pide datos de pago o falla)</summary>
+
+**New → Web Service**, elige el repositorio y configura:
+
+| Campo | Valor |
+|---|---|
+| Language / Runtime | Docker |
+| Region | Ohio |
+| Root Directory | `backend` |
+| Instance Type | **Free** |
+| Health Check Path | `/health` |
+
+En **Environment Variables** copia las claves y valores de `render.yaml`, y añade `SUPABASE_SECRET_KEY`.
+
+</details>
+
+Cada `git push` a `main` vuelve a desplegar cuando GitHub Actions termina en verde.
+
+**Cómo se comporta el plan gratuito** (512 MB de RAM, 0,1 CPU):
+
+- Tras 15 minutos sin visitas el servicio se duerme; la primera solicitud tarda alrededor de un minuto. El panel lo despierta al abrir el formulario y lo mantiene activo mientras esperas un trabajo.
+- Los trabajos se procesan de uno en uno. Si el servicio se reinicia, los pendientes vuelven a la cola; uno interrumpido a medias puede reintentarse pasados 15 minutos.
+- Render puede reiniciarlo en cualquier momento y desaconseja este plan para producción.
+
+### 5. Conectar el visor con la API
+
+En Vercel, **Settings → Environment Variables**, define `VITE_API_URL` con la URL de Render (sin barra final) y haz **Redeploy**.
+
+- Las vistas previas de Vercel tienen otra dirección: para que puedan usar la API, añádela a `ALLOWED_ORIGINS` en Render.
+- Si usas un dominio propio para la API, añádelo a `connect-src` en `frontend/vercel.json` (hoy admite `*.supabase.co`, `*.onrender.com` y `*.run.app`).
+
+<details>
+<summary>Alternativa: Google Cloud Run (requiere cuenta de facturación)</summary>
+
+En [Cloud Shell](https://shell.cloud.google.com):
 
 ```bash
 git clone https://github.com/TU_USUARIO/geoflood-ai.git && cd geoflood-ai
 export PROJECT_ID=tu-proyecto-gcp
 export SUPABASE_URL=https://hulhpvgkhwbatlmzwlof.supabase.co
-export ALLOWED_ORIGINS=https://tu-visor.vercel.app
+export ALLOWED_ORIGINS=https://geoflood-esmeraldas.vercel.app
 bash deploy/deploy-cloudrun.sh
 ```
 
-El script pide la clave secreta (Supabase → Settings → API Keys → *Secret keys*), la guarda en Secret Manager, construye la imagen con Cloud Build y despliega:
+El script guarda la clave secreta en Secret Manager, construye la imagen y despliega el servicio `geoflood-api` (1 CPU, 1 GiB) y el job `geoflood-worker` (2 CPU, 4 GiB, 15 minutos, sin reintentos), con `roles/run.jobsExecutorWithOverrides` para la API. Región por defecto: `northamerica-northeast1`. Define en Vercel `VITE_API_URL` y `VITE_MAX_UPLOAD_MB=50`. Si falla porque una cuenta de servicio recién creada «no existe», repítelo pasado un minuto.
 
-| Recurso | Configuración |
-|---|---|
-| Servicio `geoflood-api` | 1 CPU, 1 GiB, de 0 a 3 instancias, acceso público con sesión obligatoria en cada operación |
-| Job `geoflood-worker` | 2 CPU, 4 GiB, 15 minutos, sin reintentos automáticos |
-| Permiso de la API sobre el job | `roles/run.jobsExecutorWithOverrides` |
-
-La región por defecto es `northamerica-northeast1` (Montreal), junto a la de Supabase; cámbiala con `export REGION=…`. Si tu organización prohíbe servicios públicos, la opción `--allow-unauthenticated` fallará y habrá que pedir la excepción.
-
-Para actualizar: `git pull` y vuelve a ejecutar el script. Si la primera ejecución falla porque una cuenta de servicio recién creada «no existe», espera un minuto y repítela.
-
-### 5. Conectar el visor con la API
-
-En Vercel define `VITE_API_URL` con la URL que imprimió el script (sin barra final) y haz **Redeploy**.
-
-- Las vistas previas de Vercel tienen otra dirección: para que puedan usar la API, añádela a `ALLOWED_ORIGINS`.
-- Si usas un dominio propio para la API, añádelo a `connect-src` en `frontend/vercel.json` (hoy admite `*.supabase.co` y `*.run.app`).
+</details>
 
 ### 6. Comprobación final
 
@@ -193,16 +226,17 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultado de esta entrega (27 de noviembre de 2026): 78 pruebas del backend (87 % de cobertura), 5 del frontend, reglas SQL de acceso y rendimiento, 21 de 21 verificaciones desde el navegador (Microsoft Edge) y el visor público con una capa simulada.
+Resultados (27 de noviembre de 2026): 86 pruebas del backend (88 % de cobertura), 5 del frontend, reglas SQL de acceso y rendimiento y visor público con una capa simulada. Las 21 de 21 verificaciones desde el navegador (Microsoft Edge) se ejecutaron **antes** de incorporar la cola de trabajos para Render.
 
 ## Límites conocidos
 
-- Archivos de hasta **50 MB**. Para escenas satelitales grandes, recórtalas al área de estudio, o sube el límite a la vez en Supabase (límite global y bucket `geodata`), en `MAX_UPLOAD_BYTES` y en `frontend/src/lib/labels.js`.
-- Hasta 50 000 entidades por capa vectorial.
+- En Render gratuito: archivos de hasta **25 MB**, **15 000 entidades** por capa vectorial, rásteres de hasta **10 millones de valores** (ancho × alto × bandas) y cuadrículas de hasta 4 millones de celdas. Recorta las escenas satelitales al área de estudio.
+- Estos límites se midieron en Windows: el caso más pesado usó unos 330 MB en el proceso de trabajo, más unos 60 MB de la API. Falta confirmarlo en Render.
+- En Cloud Run pueden subirse hasta 50 MB y 50 000 entidades (variables `MAX_*` y `VITE_MAX_UPLOAD_MB`).
 - En el visor público solo se publican capas **vectoriales**; los rásteres se descargan desde el panel.
 - Las cuentas y los roles se gestionan desde Supabase; aún no hay pantalla de administración.
 - No hay respaldo automatizado ni restauración probada de capas y metadatos.
-- Un trabajo interrumpido puede reintentarse desde el panel pasados 30 minutos y puede dejar archivos derivados sin registro en `processed/`.
+- Un trabajo interrumpido puede reintentarse desde el panel y puede dejar archivos derivados sin registro en `processed/`.
 
 ## Documentación
 

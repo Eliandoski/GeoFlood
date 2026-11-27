@@ -20,9 +20,10 @@ El archivo se **rechaza** (estado *Rechazada*, sin guardar geometrías) cuando:
 - no declara un CRS identificable. Un GeoJSON sin CRS se interpreta como WGS 84 (RFC 7946) solo si sus coordenadas son longitudes y latitudes posibles;
 - no tiene entidades, hay entidades sin geometría o el tipo no corresponde a la categoría;
 - alguna geometría no es válida (no se corrige automáticamente: se informa la causa);
+- supera los límites del alojamiento (tamaño, entidades o valores; ver el README);
 - queda fuera de la ventana de estudio (lon −79,85 a −79,45; lat 0,75 a 1,15);
 - el perímetro mide menos de 0,5 km² o más de 600 km²;
-- un ráster no está georreferenciado, es todo NoData o supera 250 millones de valores.
+- un ráster no está georreferenciado o es todo NoData.
 
 Los rásteres se leen restringidos al controlador GeoTIFF y los vectores se comprueban por su contenido, para que un archivo disfrazado (por ejemplo, un VRT) no se abra.
 

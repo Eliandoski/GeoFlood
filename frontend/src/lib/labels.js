@@ -11,7 +11,8 @@ export const CATEGORIES = {
 
 export const ACCEPT = { vector: '.geojson,.json,.gpkg,.zip', raster: '.tif,.tiff' }
 export const FORMAT_HINT = { vector: 'GeoJSON, GeoPackage o Shapefile comprimido en ZIP (con .shx, .dbf y .prj).', raster: 'GeoTIFF georreferenciado (.tif o .tiff).' }
-export const MAX_UPLOAD_MB = 50
+// Debe coincidir con MAX_UPLOAD_BYTES del backend: 25 MB en Render gratuito; 50 MB en Cloud Run.
+export const MAX_UPLOAD_MB = Number(import.meta.env?.VITE_MAX_UPLOAD_MB) || 25
 
 export const VERSION_STATUS = {
   awaiting_upload: { label: 'Pendiente de procesar', tone: 'bg-sand text-sand-ink' },

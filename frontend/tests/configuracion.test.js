@@ -26,6 +26,7 @@ test('Vercel exige HTTPS y una política de contenido restrictiva', () => {
   const config = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
   const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
   assert.match(headers['Content-Security-Policy'], /script-src 'self'/)
+  assert.match(headers['Content-Security-Policy'], /connect-src [^;]*https:\/\/\*\.onrender\.com/)
   assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/)
   assert.match(headers['Strict-Transport-Security'], /max-age=\d+/)
 })

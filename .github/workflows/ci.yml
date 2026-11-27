@@ -34,7 +34,7 @@ jobs:
           docker run -d --name api -p 8080:8080 \
             -e SUPABASE_URL=https://ejemplo.supabase.co -e SUPABASE_SECRET_KEY=sb_secret_ejemplo \
             -e JOB_RUNNER=local geoflood-backend
-          for i in $(seq 1 30); do curl -fs http://localhost:8080/health && exit 0; sleep 1; done
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/health && curl -fs http://localhost:8080/health/native && exit 0; sleep 1; done
           docker logs api
           exit 1
 

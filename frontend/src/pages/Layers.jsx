@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Grid3x3, Layers as LayersIcon, Upload } from 'lucide-react'
 import { Empty, FilterTabs, ListSkeleton, Notice, PageHeader, PublishedBadge, RefreshButton, StatusBadge, TestBadge, useLoad, usePolling } from '../components/ui'
+import { wakeApi } from '../lib/api'
 import { CATEGORIES, fmtDate, fmtNumber, isBusy } from '../lib/labels'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAuth } from '../state/AuthContext'
@@ -29,6 +30,7 @@ export default function Layers() {
   const [filter, setFilter] = useState('all')
   const versions = data?.versions || []
   usePolling(versions.some(isBusy), () => load(true), 4000)
+  usePolling(versions.some(isBusy), wakeApi, 60000)
   const shown = versions.filter(FILTERS[filter])
   const grid = data?.grid
   const importButton = can('layers.import') && <Link to="/tecnico/importar" className="btn-primary"><Upload size={20} aria-hidden="true" />Importar capa</Link>

@@ -91,4 +91,4 @@ URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'valu
 echo
 echo "API desplegada: $URL"
 curl --fail --silent --show-error "$URL/health" && echo
-echo "Define en Vercel  VITE_API_URL=$URL  y vuelve a desplegar el visor."
+echo "Define en Vercel  VITE_API_URL=$URL  y  VITE_MAX_UPLOAD_MB=50,  y vuelve a desplegar el visor."

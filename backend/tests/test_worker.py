@@ -115,3 +115,9 @@ def test_internal_failure_removes_partial_files(gateway, settings, tmp_path):
 
 def test_job_that_is_not_pending_is_ignored(gateway, settings):
     assert run_job("00000000-0000-0000-0000-000000000000", gateway, settings) == "skipped"
+
+
+def test_file_over_the_limit_is_rejected_with_a_clear_reason(gateway, settings, tmp_path):
+    job, _ = job_context(gateway, write_geojson(tmp_path / "p.geojson", [polygon()]), "perimeter")
+    assert run_job(job, gateway, settings.model_copy(update={"max_upload_bytes": 10})) == "invalid"
+    assert gateway.called("fail_job")[0]["p_code"] == "file_too_large"

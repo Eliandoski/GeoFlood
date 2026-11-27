@@ -10,7 +10,7 @@ Lo que sigue al módulo 1. Nada de esto está implementado.
 
 ## Fase 2 · Variables geoespaciales (RF-005)
 
-Nuevo tipo de trabajo `features` en el mismo Cloud Run Job. Entradas: versiones concretas de capas válidas; salidas: capas derivadas versionadas sobre la cuadrícula de referencia.
+Nuevo tipo de trabajo `features` en el mismo worker. Los 512 MB y 0,1 CPU de Render gratuito probablemente no alcancen para esta fase ni para el entrenamiento: habrá que usar un plan mayor, Cloud Run Jobs o un equipo de cómputo externo. Entradas: versiones concretas de capas válidas; salidas: capas derivadas versionadas sobre la cuadrícula de referencia.
 
 | Variable | Cálculo | Notas |
 |---|---|---|

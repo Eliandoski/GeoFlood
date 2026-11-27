@@ -17,12 +17,14 @@ class Settings(BaseSettings):
     # Orígenes web autorizados (separados por comas).
     allowed_origins: str = "http://localhost:5173"
 
-    # "cloudrun" lanza un Cloud Run Job; "local" ejecuta el worker como subproceso (desarrollo).
+    # "cloudrun" lanza un Cloud Run Job; "local" ejecuta el worker en cola dentro del servicio.
     job_runner: Literal["cloudrun", "local"] = "cloudrun"
     gcp_project_id: str = ""
     gcp_region: str = "us-central1"
     cloud_run_job_name: str = "geoflood-worker"
     job_stale_minutes: int = 30
+    # Duración máxima de un trabajo en modo «local» (en Cloud Run la fija el propio Job).
+    job_timeout_seconds: int = 900
 
     # Límites de entrada
     max_upload_bytes: int = 50 * 1024 * 1024

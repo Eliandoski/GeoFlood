@@ -25,9 +25,14 @@ async function request(path, body) {
     throw new ApiError('No se pudo contactar la API. Revisa tu conexión e inténtalo de nuevo.', 'api_unreachable')
   }
   const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new ApiError(payload?.error?.message || `La API respondió con un error (${response.status}).`, payload?.error?.code, response.status)
+  const waking = [502, 503, 504].includes(response.status) && !payload?.error
+  if (!response.ok) throw new ApiError(waking ? 'El servicio está arrancando. Espera un minuto y vuelve a intentarlo.' : payload?.error?.message || `La API respondió con un error (${response.status}).`, payload?.error?.code, response.status)
   return payload
 }
+
+// El alojamiento gratuito duerme el servicio sin visitas: esta consulta lo despierta y lo mantiene
+// activo mientras alguien espera un procesamiento.
+export const wakeApi = () => (API_URL ? fetch(`${API_URL}/health`).then(() => {}).catch(() => {}) : Promise.resolve())
 
 export const createImport = (body) => request('/v1/imports', body)
 export const processImport = (versionId, objectPath) => request(`/v1/imports/${versionId}/process`, { object_path: objectPath })

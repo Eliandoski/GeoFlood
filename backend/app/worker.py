@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .config import Settings, get_settings
+from .errors import ApiError
 from .geo.common import GRID_EPSG, TEST_TAG, ValidationFailure, issue, sha256_file
 from .geo.grid import GridSpec, grid_for, perimeter_from_geojson, perimeter_mask, write_mask
 from .geo.raster import inspect_raster, normalize_raster
@@ -52,7 +53,13 @@ class JobRun:
     def download_original(self) -> Path:
         path = self.version["upload_path"]
         destination = self.workdir / Path(path).name
-        self.gateway.download(self.bucket, path, destination, self.settings.max_upload_bytes)
+        try:
+            self.gateway.download(self.bucket, path, destination, self.settings.max_upload_bytes)
+        except ApiError as exc:
+            if exc.code != "file_too_large":
+                raise
+            limit = self.settings.max_upload_bytes // (1024 * 1024)
+            raise ValidationFailure("file_too_large", f"El archivo supera el límite de {limit} MB.") from exc
         self.original = {
             "kind": "original",
             "bucket": self.bucket,

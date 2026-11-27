@@ -26,6 +26,13 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        recover = getattr(app.state.runner, "recover", None)
+        if recover:
+            try:
+                if count := recover():
+                    log.info("%s trabajos pendientes vuelven a la cola", count)
+            except Exception:
+                log.exception("No se pudieron recuperar los trabajos pendientes")
         yield
         if hasattr(app.state.gateway, "close"):
             app.state.gateway.close()
@@ -34,7 +41,7 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
     app.state.settings = settings
     app.state.gateway = gateway or SupabaseGateway(settings)
     app.state.verifier = verifier or TokenVerifier(settings.base_url)
-    app.state.runner = runner or build_runner(settings)
+    app.state.runner = runner or build_runner(settings, app.state.gateway)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
@@ -95,7 +102,12 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "version": __version__, "native": native_versions()}
+        # Liviano a propósito: lo consultan las comprobaciones del alojamiento.
+        return {"status": "ok", "version": __version__}
+
+    @app.get("/health/native")
+    def native():
+        return native_versions()
 
     @app.get("/v1/me")
     def me(principal: Principal = Depends(get_principal)):

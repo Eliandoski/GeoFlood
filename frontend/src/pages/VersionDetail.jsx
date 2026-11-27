@@ -3,12 +3,12 @@ import { useParams } from 'react-router-dom'
 import { Check, Download, Globe, GlobeLock, Play, RefreshCw } from 'lucide-react'
 import LayerMap, { extentToGeoJson } from '../components/LayerMap'
 import { Empty, ListSkeleton, Notice, PageHeader, PublishedBadge, RefreshButton, StatusBadge, TestBadge, useLoad, usePolling } from '../components/ui'
-import { normalizeVersion, processImport, setPublished } from '../lib/api'
+import { normalizeVersion, processImport, setPublished, wakeApi } from '../lib/api'
 import { ASSET_KIND, CATEGORIES, NORMALIZATION, RESAMPLING, fmtBytes, fmtDate, fmtDay, fmtNumber, isBusy } from '../lib/labels'
 import { fetchGeometry, supabase, unwrap } from '../lib/supabase'
 import { useAuth } from '../state/AuthContext'
 
-const STALE_MS = 30 * 60 * 1000
+const STALE_MS = 15 * 60 * 1000
 const JOB_KIND = { ingest: 'Importación', normalize: 'Normalización' }
 const JOB_STATUS = { queued: 'En cola', running: 'En ejecución', succeeded: 'Terminado', failed: 'No completado' }
 
@@ -115,6 +115,7 @@ export default function VersionDetail() {
   const version = data?.version
   const geometry = useGeometry(version)
   usePolling(isBusy(version), () => load(true), 3000)
+  usePolling(isBusy(version), wakeApi, 60000)
 
   const mapLayers = useMemo(() => {
     if (!version || version.status !== 'valid') return []

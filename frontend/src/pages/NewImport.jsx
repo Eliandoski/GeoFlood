@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Upload } from 'lucide-react'
 import { Field, Notice, PageHeader } from '../components/ui'
-import { createImport, processImport } from '../lib/api'
+import { createImport, processImport, wakeApi } from '../lib/api'
 import { API_URL } from '../lib/env'
 import { ACCEPT, CATEGORIES, FORMAT_HINT, MAX_UPLOAD_MB, fmtBytes } from '../lib/labels'
 import { uploadToStorage } from '../lib/upload'
@@ -20,6 +20,8 @@ export default function NewImport() {
   const [step, setStep] = useState('')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState(null)
+  // Despierta la API mientras se rellena el formulario.
+  useEffect(() => { wakeApi() }, [])
 
   if (!can('layers.import') || !can('layers.process')) return <><PageHeader title="Importar capa" back="/tecnico" /><Notice kind="warn" title="Sin permiso para importar">Tu cuenta puede consultar capas, pero no cargarlas. Pide el rol de analista o de administración de datos.</Notice></>
 
@@ -99,6 +101,7 @@ export default function NewImport() {
         <p role="status" className="font-bold" id="estado-importacion">{STEPS[step]}</p>
         <progress className="bar" aria-labelledby="estado-importacion" max={1} {...(step === 'uploading' ? { value: progress } : {})} />
         {step === 'uploading' && <p className="num text-sm text-muted">{Math.round(progress * 100)} %</p>}
+        {step !== 'uploading' && <p className="text-sm text-muted">Si el servicio estaba en reposo, la respuesta puede tardar alrededor de un minuto.</p>}
       </div>}
       <button type="submit" className="btn-primary w-full sm:w-auto" disabled={Boolean(step) || !API_URL}>{step ? <span className="spinner" aria-hidden="true" /> : <Upload size={20} aria-hidden="true" />}Subir y validar</button>
     </form>

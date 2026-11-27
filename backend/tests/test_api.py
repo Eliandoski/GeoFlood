@@ -199,7 +199,15 @@ def test_cors_only_allows_configured_origins(context):
     assert "access-control-allow-origin" not in other.headers
 
 
-def test_health_reports_native_versions(context):
+def test_health_is_light_and_native_versions_are_available(context):
     client, _, _ = context
-    body = client.get("/health").json()
-    assert body["status"] == "ok" and body["native"]["rasterio_gdal"]
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/health/native").json()["rasterio_gdal"]
+
+
+def test_pending_jobs_are_recovered_when_the_service_starts(settings, gateway):
+    runner = Runner()
+    recovered = []
+    runner.recover = lambda: recovered.append(True) or 1
+    with TestClient(create_app(settings, gateway, TokenVerifier(settings.base_url, Keys()), runner)):
+        assert recovered == [True]

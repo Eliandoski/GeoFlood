@@ -1,0 +1,38 @@
+# API y procesamiento en Render, plan gratuito (512 MB de RAM, 0,1 CPU).
+# Puede usarse con «New → Blueprint» o copiar estos valores al crear un «Web Service» (ver README).
+services:
+  - type: web
+    name: geoflood-api
+    runtime: docker
+    plan: free
+    region: ohio
+    rootDir: backend
+    healthCheckPath: /health
+    # Solo despliega cuando las pruebas de GitHub Actions terminan bien.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SUPABASE_URL
+        value: https://hulhpvgkhwbatlmzwlof.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false # se escribe en el panel de Render; nunca en el repositorio
+      - key: ALLOWED_ORIGINS
+        value: https://geoflood-esmeraldas.vercel.app
+      - key: JOB_RUNNER
+        value: local
+      # Límites ajustados a 512 MB: con ellos el proceso más pesado medido usó unos 330 MB.
+      - key: MAX_UPLOAD_BYTES
+        value: "26214400"
+      - key: MAX_FEATURES
+        value: "15000"
+      - key: MAX_RASTER_SAMPLES
+        value: "10000000"
+      - key: MAX_GRID_CELLS
+        value: "4000000"
+      - key: JOB_TIMEOUT_SECONDS
+        value: "720"
+      - key: JOB_STALE_MINUTES
+        value: "15"
+      - key: GDAL_CACHEMAX
+        value: "64"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
