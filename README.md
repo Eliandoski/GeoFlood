@@ -241,6 +241,7 @@ Resultados (27 de noviembre de 2026): 86 pruebas del backend (88 % de cobertura)
 ## Documentación
 
 - [Datos geoespaciales: validaciones, cuadrícula, remuestreo y modelo](docs/datos-geoespaciales.md)
+- [Fuentes de datos: qué se descargó, de dónde y con qué condiciones](docs/fuentes-de-datos.md)
 - [Trazabilidad de requisitos](docs/trazabilidad.md)
 - [Hoja de ruta: variables, LightGBM, Jenks y SHAP](docs/hoja-de-ruta.md)
 

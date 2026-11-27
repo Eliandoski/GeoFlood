@@ -24,3 +24,6 @@ supabase/.branches/
 backend/tmp/
 *.log
 scripts/verify/salida/
+
+# Datos descargados de terceros: se documentan en docs/fuentes-de-datos.md, no se versionan.
+/datos/
