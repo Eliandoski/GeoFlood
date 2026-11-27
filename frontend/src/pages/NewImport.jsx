@@ -15,7 +15,8 @@ const STEPS = { registering: 'Registrando la importación…', uploading: 'Subie
 export default function NewImport() {
   const { can } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ category: 'perimeter', layer_name: CATEGORIES.perimeter.defaultName, source_name: '', source_organization: '', source_url: '', source_date: '', license_terms: '', notes: '', value_type: 'continuous', is_test_material: false })
+  // Sin tipo preseleccionado: un valor por defecto hacía fácil subir cauces o vías como perímetro.
+  const [form, setForm] = useState({ category: '', layer_name: '', source_name: '', source_organization: '', source_url: '', source_date: '', license_terms: '', notes: '', value_type: 'continuous', is_test_material: false })
   const [file, setFile] = useState(null)
   const [step, setStep] = useState('')
   const [progress, setProgress] = useState(0)
@@ -26,11 +27,12 @@ export default function NewImport() {
   if (!can('layers.import') || !can('layers.process')) return <><PageHeader title="Importar capa" back="/tecnico" /><Notice kind="warn" title="Sin permiso para importar">Tu cuenta puede consultar capas, pero no cargarlas. Pide el rol de analista o de administración de datos.</Notice></>
 
   const category = CATEGORIES[form.category]
+  const type = category?.type
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }))
   const changeCategory = (event) => {
     const next = event.target.value
-    setForm((f) => ({ ...f, category: next, layer_name: Object.values(CATEGORIES).some((c) => c.defaultName === f.layer_name) ? CATEGORIES[next].defaultName : f.layer_name }))
-    if (CATEGORIES[next].type !== category.type) { setFile(null); const input = document.getElementById('file'); if (input) input.value = '' }
+    setForm((f) => ({ ...f, category: next, layer_name: !f.layer_name || Object.values(CATEGORIES).some((c) => c.defaultName === f.layer_name) ? CATEGORIES[next].defaultName : f.layer_name }))
+    if (type && CATEGORIES[next].type !== type) { setFile(null); const input = document.getElementById('file'); if (input) input.value = '' }
   }
   const pickFile = (event) => {
     const chosen = event.target.files?.[0] || null
@@ -48,7 +50,7 @@ export default function NewImport() {
     try {
       setStep('registering')
       const { value_type, ...fields } = form
-      created = await createImport({ ...fields, ...(category.type === 'raster' ? { value_type } : {}), filename: file.name, size_bytes: file.size })
+      created = await createImport({ ...fields, ...(type === 'raster' ? { value_type } : {}), filename: file.name, size_bytes: file.size })
       setStep('uploading')
       await uploadToStorage({ bucket: created.bucket, objectPath: created.object_path, file, onProgress: setProgress })
       setStep('requesting')
@@ -66,16 +68,17 @@ export default function NewImport() {
     <form onSubmit={submit} className="space-y-5">
       <fieldset disabled={Boolean(step)} className="card min-w-0 space-y-4">
         <legend className="sr-only">Capa</legend>
-        <Field id="category" label="Tipo de capa" as="select" value={form.category} onChange={changeCategory} hint={category.help}>
+        <Field id="category" label="Tipo de capa" as="select" required value={form.category} onChange={changeCategory} hint={category?.help || 'Elige qué contiene tu archivo.'} error="Elige el tipo de capa.">
+          <option value="" disabled>Elige el tipo de capa…</option>
           <optgroup label="Vectorial">{Object.entries(CATEGORIES).filter(([, c]) => c.type === 'vector').map(([id, c]) => <option key={id} value={id}>{c.label}</option>)}</optgroup>
           <optgroup label="Ráster">{Object.entries(CATEGORIES).filter(([, c]) => c.type === 'raster').map(([id, c]) => <option key={id} value={id}>{c.label}</option>)}</optgroup>
         </Field>
         <Field id="layer_name" label="Nombre de la capa" required minLength={3} maxLength={160} value={form.layer_name} onChange={set('layer_name')} hint="Si ya existe, se crea una versión nueva." error="Escribe al menos 3 caracteres." />
-        {category.type === 'raster' && <Field id="value_type" label="Tipo de valores" as="select" value={form.value_type} onChange={set('value_type')} hint="Define el remuestreo: continuo (bilineal o promedio) o categórico (vecino más cercano o moda).">
+        {type === 'raster' && <Field id="value_type" label="Tipo de valores" as="select" value={form.value_type} onChange={set('value_type')} hint="Define el remuestreo: continuo (bilineal o promedio) o categórico (vecino más cercano o moda).">
           <option value="continuous">Continuos (elevación, reflectancia, lluvia)</option>
           <option value="categorical">Categóricos (clases o códigos)</option>
         </Field>}
-        <Field id="file" label="Archivo" type="file" required accept={ACCEPT[category.type]} onChange={pickFile} hint={`${FORMAT_HINT[category.type]} Máximo ${MAX_UPLOAD_MB} MB.${file ? ` Elegido: ${fmtBytes(file.size)}.` : ''}`} error={fileProblem || 'Elige un archivo.'} />
+        <Field id="file" label="Archivo" type="file" required disabled={!type} accept={type ? ACCEPT[type] : undefined} onChange={pickFile} hint={`${type ? FORMAT_HINT[type] : 'Primero elige el tipo de capa.'} Máximo ${MAX_UPLOAD_MB} MB.${file ? ` Elegido: ${fmtBytes(file.size)}.` : ''}`} error={fileProblem || 'Elige un archivo.'} />
         {fileProblem && <Notice kind="error">{fileProblem}</Notice>}
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-dashed border-sand-ink/50 bg-sand/40 p-3.5">
           <input type="checkbox" id="is_test_material" className="mt-1 h-5 w-5 shrink-0" checked={form.is_test_material} onChange={set('is_test_material')} />

@@ -81,6 +81,7 @@ async function signIn(page, key) {
 }
 async function importLayer(page, { category, name, file, path, expected = 'valid' }) {
   await page.goto(`${BASE}/tecnico/importar`)
+  assert.equal(await page.inputValue('#category'), '', 'el tipo de capa no debe venir preseleccionado')
   await page.selectOption('#category', category)
   await page.fill('#layer_name', `${name} [${RUN}]`)
   await page.setInputFiles('#file', path || join(SAMPLES, file))

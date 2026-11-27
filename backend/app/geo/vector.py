@@ -230,7 +230,8 @@ def validate_vector(path: Path, category: str, workdir: Path, max_features: int 
         kinds = ", ".join(sorted({t for t, bad in zip(found_types, wrong, strict=True) if bad}))
         raise ValidationFailure(
             "geometry_type",
-            f"Esta capa admite {TYPE_DESCRIPTIONS[category]}; se encontró {kinds} (posiciones {_indices(wrong)}).",
+            f"Esta capa admite {TYPE_DESCRIPTIONS[category]}; se encontró {kinds} (posiciones {_indices(wrong)}). "
+            "Comprueba que elegiste el tipo de capa correcto al importar.",
         )
 
     geometries = shapely.force_2d(geometries)
