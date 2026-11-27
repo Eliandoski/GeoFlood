@@ -93,6 +93,9 @@
 
 /* Mapa: controles de Leaflet en el vocabulario del plano y con objetivos táctiles amplios. */
 .leaflet-container { font-family: theme('fontFamily.sans'); background: theme('colors.plano.50'); }
+/* Con la pantalla escalada (110 %, 125 %…) pueden verse líneas entre teselas: la mezcla «plus-lighter»
+   de Leaflet 1.9.4 suma el color donde se solapan. Mezcla normal y un píxel entero de solape. */
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; width: 257px !important; height: 257px !important; }
 .leaflet-bar a, .leaflet-control-layers-toggle { width: 40px !important; height: 40px !important; line-height: 40px !important; color: theme('colors.plano.DEFAULT') !important; }
 .leaflet-bar { border: 1.5px solid theme('colors.line') !important; border-radius: 12px !important; overflow: hidden; box-shadow: none !important; }
 .leaflet-control-layers { border: 1.5px solid theme('colors.line') !important; border-radius: 12px !important; box-shadow: none !important; }

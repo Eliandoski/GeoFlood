@@ -12,7 +12,7 @@ Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo rea
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
 | API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
-| Flujo navegador → API → worker → PostGIS → mapa | Verificado con API, worker y visor **locales** contra el Supabase real, antes de incorporar la cola de trabajos |
+| Flujo navegador → API → worker → PostGIS → mapa | **Verificado en producción** (Vercel, Render y Supabase) con el perímetro sintético: 11 s de espera y 4,4 s de proceso con el servicio ya activo. La batería completa de 21 verificaciones se ejecutó en local, antes de la cola de trabajos |
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Perímetro urbano oficial | **Pendiente**: solo se ha probado con geometrías sintéticas |
 

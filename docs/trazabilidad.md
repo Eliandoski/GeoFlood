@@ -4,6 +4,8 @@ Fecha de verificación: 27 de noviembre de 2026. Base: ERS ISO/IEC/IEEE 29148:20
 
 **Estado:** *Implementado* = código y verificación ejecutada. *Parcial* = cubre una parte. *Sin verificar* = configurado, falta probarlo en la nube.
 
+En producción (Vercel, Render y Supabase) se comprobó la importación del perímetro sintético hasta su dibujo en el mapa.
+
 Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supabase (transacción revertida) · **E** extremo a extremo en navegador, con API y worker locales contra Supabase real.
 
 ## Implementados
