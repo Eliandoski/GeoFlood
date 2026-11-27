@@ -95,7 +95,7 @@ export default function NewImport() {
           <Field id="source_date" label="Fecha de la fuente" type="date" required max={today()} value={form.source_date} onChange={set('source_date')} error="Indica la fecha del dato, no posterior a hoy." />
         </div>
         <Field id="source_url" label="Enlace de la fuente (opcional)" type="url" pattern="https?://.+" maxLength={500} value={form.source_url} onChange={set('source_url')} placeholder="https://…" error="Escribe una dirección que empiece con http:// o https://" />
-        <Field id="license_terms" label="Condiciones de uso" as="textarea" rows={2} maxLength={2000} value={form.license_terms} onChange={set('license_terms')} hint="Licencia o autorización. Es obligatoria para publicar la capa." />
+        <Field id="license_terms" label={form.is_test_material ? 'Condiciones de uso (opcional)' : 'Condiciones de uso'} as="textarea" rows={2} required={!form.is_test_material} minLength={3} maxLength={2000} value={form.license_terms} onChange={set('license_terms')} hint="Licencia o autorización de la fuente. Es obligatoria para datos reales y no se puede editar después." error="Indica las condiciones de uso (al menos 3 caracteres)." />
         <Field id="notes" label="Notas (opcional)" as="textarea" rows={2} maxLength={2000} value={form.notes} onChange={set('notes')} />
       </fieldset>
 

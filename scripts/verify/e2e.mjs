@@ -165,6 +165,7 @@ try {
     assert.equal(row.feature_count, 12_000)
     assert.equal(Number(row.layer_assets.find((a) => a.kind === 'original').size_bytes), size)
     await page.locator('.leaflet-overlay-pane canvas').first().waitFor({ timeout: 60_000 })
+    ids.roads = id
     assert.equal(await page.getByText('No se pudo leer la geometría.').count(), 0)
     // Las páginas deben sumar todas las entidades, sin repetir ni saltar ninguna.
     const jwt = await token('analista')
@@ -211,8 +212,36 @@ try {
 
   await check('Ráster de precipitación y vector de cauces se importan', async () => {
     await importLayer(page, { category: 'precipitation', name: 'Lluvia sintética', file: 'PRUEBA_sintetica_precipitacion.tif' })
-    await importLayer(page, { category: 'waterways', name: 'Cauces sintéticos', file: 'PRUEBA_sintetica_cauces.geojson' })
+    ids.waterways = await importLayer(page, { category: 'waterways', name: 'Cauces sintéticos', file: 'PRUEBA_sintetica_cauces.geojson' })
     await visibleText(page, 'Entidades que tocan el perímetro')
+  })
+
+  await check('Variables: distancias y densidades calculadas desde el navegador', async () => {
+    await page.goto(`${BASE}/tecnico/variables`)
+    await page.selectOption('#waterways', ids.waterways)
+    await page.selectOption('#road_network', ids.roads)
+    await page.getByRole('button', { name: 'Calcular variables' }).click()
+    await page.waitForURL(/\/tecnico\/variables\/[0-9a-f-]{36}/, { timeout: 90_000 })
+    const runId = page.url().split('/').pop()
+    ids.run = runId
+    await page.locator('[data-run-status="succeeded"]').first().waitFor({ timeout: 240_000 })
+    await visibleText(page, 'Estadísticas dentro del perímetro')
+    await visibleText(page, 'Material de prueba')
+    await page.waitForFunction(() => document.querySelector('img.leaflet-image-layer')?.naturalWidth > 0)
+    await page.getByRole('button', { name: 'Densidad vial', exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('img.leaflet-image-layer')?.naturalWidth > 0)
+    await page.waitForTimeout(2000)
+    await page.screenshot({ path: join(OUT, '9-variables.png'), fullPage: true })
+    const run = (await admin(`/rest/v1/analysis_runs?id=eq.${runId}&select=*,run_variables(*),run_inputs(*)`))[0]
+    assert.deepEqual(run.run_variables.map((v) => v.code).sort(), ['dens_drenaje', 'dens_vial', 'dist_cauces', 'dist_vias'])
+    assert.equal(run.run_inputs.length, 2)
+    assert.equal(run.is_test_material, true)
+    for (const variable of run.run_variables) {
+      const response = await fetch(`${SB}/storage/v1/object/geodata/${variable.object_path}`, { headers: adminHeaders })
+      assert.equal(response.status, 200)
+      writeFileSync(join(OUT, `${variable.code}.tif`), Buffer.from(await response.arrayBuffer()))
+      assert.ok(!(await fetch(`${SB}/storage/v1/object/geodata/${variable.object_path}`, { headers: asUser() })).ok)
+    }
   })
 
   await check('Normalización repetible a solicitud desde la API', async () => {
@@ -263,6 +292,9 @@ try {
     const body = { category: 'perimeter', layer_name: `Intento ${RUN}`, source_name: `Generador sintético ${RUN}`, source_date: '2026-11-01', filename: 'x.geojson', size_bytes: 10 }
     assert.equal((await apiPost('/v1/imports', jwt, body)).status, 403)
     assert.equal((await apiPost(`/v1/layer-versions/${ids.elevation}/normalize`, jwt)).status, 403)
+    assert.equal((await apiPost('/v1/variables', jwt, { waterways_version_id: ids.waterways })).status, 403)
+    await reader.goto(`${BASE}/tecnico/variables/${ids.run}`)
+    await visibleText(reader, 'Estadísticas dentro del perímetro')
     await reader.context().close()
   })
 
@@ -338,6 +370,11 @@ try {
 async function cleanup() {
   const owners = Object.values(users).map((u) => u.id)
   if (!owners.length) return
+  // Primero los cálculos de las cuentas temporales y sus archivos.
+  const runs = await admin(`/rest/v1/analysis_runs?requested_by=in.(${owners.join(',')})&select=id,run_variables(object_path,preview_path)`)
+  const runPaths = runs.flatMap((r) => r.run_variables.flatMap((v) => [v.object_path, v.preview_path]))
+  if (runPaths.length) await admin('/storage/v1/object/geodata', { method: 'DELETE', body: { prefixes: runPaths } })
+  if (runs.length) await admin(`/rest/v1/analysis_runs?id=in.(${runs.map((r) => r.id).join(',')})`, { method: 'DELETE' })
   const versions = await admin(`/rest/v1/layer_versions?created_by=in.(${owners.join(',')})&select=id,upload_path,layer_assets!layer_assets_layer_version_id_fkey(object_path)`)
   const paths = [...new Set(versions.flatMap((v) => [v.upload_path, ...v.layer_assets.map((a) => a.object_path)]))]
   if (paths.length) await admin('/storage/v1/object/geodata', { method: 'DELETE', body: { prefixes: paths } })
@@ -345,7 +382,7 @@ async function cleanup() {
   await admin(`/rest/v1/layers?name=like.*${RUN}*`, { method: 'DELETE' })
   await admin(`/rest/v1/data_sources?name=like.*${RUN}*`, { method: 'DELETE' })
   for (const user of Object.values(users)) await admin(`/auth/v1/admin/users/${user.id}`, { method: 'DELETE' })
-  console.log(`Limpieza: ${versions.length} versiones, ${paths.length} archivos y ${owners.length} cuentas temporales eliminados.`)
+  console.log(`Limpieza: ${runs.length} cálculos, ${versions.length} versiones, ${paths.length + runPaths.length} archivos y ${owners.length} cuentas temporales eliminados.`)
 }
 
 const failed = results.filter(([ok]) => !ok)

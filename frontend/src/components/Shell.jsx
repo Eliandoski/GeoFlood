@@ -1,5 +1,5 @@
 // Armazón adaptado de Alertas Esmeraldas: riel lateral en escritorio y barra inferior en móvil.
-import { Layers, LogOut, Map, Upload } from 'lucide-react'
+import { Grid3x3, Layers, LogOut, Map, Upload } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 
@@ -15,6 +15,7 @@ export default function Shell({ children }) {
   const links = [
     ['/tecnico', 'Capas', Layers],
     ...(can('layers.import') ? [['/tecnico/importar', 'Importar', Upload]] : []),
+    ['/tecnico/variables', 'Variables', Grid3x3],
     ['/', 'Visor', Map]
   ]
   const roles = access?.roles?.map((r) => r.name).join(', ') || 'Sin rol asignado'

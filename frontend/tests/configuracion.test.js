@@ -48,3 +48,10 @@ test('las geometrías por páginas se reúnen completas y en orden', async () =>
   assert.deepEqual(result.features, [1, 2, 3])
   assert.deepEqual(asked, [-1, 1])
 })
+
+test('la leyenda y los códigos de variables coinciden con el servidor', async () => {
+  const { VARIABLE_ORDER, legendTicks } = await import('../src/lib/variables.js')
+  const server = readFileSync(join(root, '..', 'backend', 'app', 'geo', 'variables.py'), 'utf8')
+  for (const code of VARIABLE_ORDER) assert.ok(server.includes(`"${code}"`), code)
+  assert.deepEqual(legendTicks({ low: 0, high: 1200, clipped_above: true }), ['0', '600', '≥ 1.200'].map((t) => t.replace('1.200', (1200).toLocaleString('es-EC'))))
+})

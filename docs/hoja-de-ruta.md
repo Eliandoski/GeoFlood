@@ -1,10 +1,10 @@
 # Hoja de ruta
 
-Lo que sigue al módulo 1. Nada de esto está implementado.
+Estado: del módulo 2 están las **distancias y densidades** de cauces y vías. El resto no está implementado.
 
 ## Antes de empezar
 
-- Importar el **perímetro urbano oficial** y publicar su versión.
+- Obtener el **límite urbano municipal oficial** (hoy la referencia es el área censal del INEC).
 - Reunir datos reales con condiciones de uso: DEM (ALOS PALSAR 12,5 m), Sentinel-1/2, precipitación, cauces, red vial e inventario histórico.
 - Ampliar el DEM **más allá del perímetro** (ver fase 2).
 
@@ -19,13 +19,13 @@ Nuevo tipo de trabajo `features` en el mismo worker. Los 512 MB y 0,1 CPU de Ren
 | SPI | a · tan β | Mismas condiciones que TWI |
 | NDVI | (B8 − B4) / (B8 + B4) | Registrar qué banda es cada una al importar |
 | NDBI | (B11 − B8) / (B11 + B8) | B11 es de 20 m |
-| Distancia a cauces y vías | Transformada de distancia en metros | Rasterizar los vectores en UTM |
-| Densidad de drenaje y vial | Longitud por área en ventana móvil | Documentar el radio |
+| Distancia a cauces y vías | **Implementado** | Ver datos geoespaciales |
+| Densidad de drenaje y vial | **Implementado** | Radio por validar |
 | Precipitación | Acumulados o máximos | Definir periodo con hidrología |
 
 **Importante:** hoy los rásteres normalizados se recortan al perímetro. La acumulación de flujo, las distancias y las densidades necesitan datos de la cuenca aportante y de un margen exterior. Deben calcularse desde los **originales** (que se conservan) sobre una ventana ampliada y recortarse al final.
 
-Cambios previstos: metadato de bandas por versión satelital; tabla `runs` (ejecuciones) relacionada N:M con las versiones usadas.
+Ya existen las tablas de ejecuciones (`analysis_runs`, `run_inputs`, `run_variables`). Falta registrar el metadato de bandas por versión satelital.
 
 Aceptación: comparar cada variable con un cálculo de referencia en QGIS o SAGA.
 

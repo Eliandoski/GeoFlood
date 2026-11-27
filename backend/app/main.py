@@ -14,7 +14,7 @@ from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
 from .errors import ApiError
 from .jobs import build_runner
-from .schemas import ImportRequest, ProcessRequest, safe_filename
+from .schemas import ImportRequest, ProcessRequest, VariablesRequest, safe_filename
 from .supabase import SupabaseGateway
 from .versions import native_versions
 
@@ -63,6 +63,16 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
             details.append(f"{field}: {text}" if field else text)
         return JSONResponse({"error": {"code": "invalid_request", "message": "; ".join(details)}}, status_code=422)
 
+    def launch(job_id: str, on_failure) -> str | None:
+        """Lanza el procesamiento; si no arranca, lo deja registrado como fallido."""
+        try:
+            return app.state.runner.start(job_id)
+        except Exception as exc:
+            log.exception("No se pudo lanzar el trabajo %s", job_id)
+            message = "No se pudo iniciar el procesamiento. Inténtalo de nuevo."
+            on_failure(message)
+            raise ApiError(502, "trigger_failed", message) from exc
+
     def start_job(version_id: str, kind: str, principal: Principal) -> dict:
         gw = app.state.gateway
         job_id = gw.rpc(
@@ -74,11 +84,8 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
                 "p_stale_minutes": settings.job_stale_minutes,
             },
         )
-        try:
-            execution = app.state.runner.start(job_id)
-        except Exception as exc:
-            log.exception("No se pudo lanzar el trabajo %s", job_id)
-            message = "No se pudo iniciar el procesamiento en Cloud Run. Inténtalo de nuevo."
+
+        def record(message: str) -> None:
             gw.rpc(
                 "fail_job",
                 {
@@ -89,7 +96,8 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
                     "p_errors": [{"code": "trigger_failed", "message": message}],
                 },
             )
-            raise ApiError(502, "trigger_failed", message) from exc
+
+        execution = launch(job_id, record)
         if execution:
             gw.rpc("set_job_execution", {"p_job": job_id, "p_ref": execution})
         return {"job_id": job_id, "version_id": version_id, "status": "queued"}
@@ -154,6 +162,24 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
     def unpublish(version_id: UUID, principal: Principal = Depends(require("layers.publish"))):
         app.state.gateway.rpc("unpublish_layer_version", {"p_actor": principal.user_id, "p_version": str(version_id)})
         return {"version_id": str(version_id), "published": False}
+
+    @app.post("/v1/variables", status_code=202)
+    def compute_variables(body: VariablesRequest, principal: Principal = Depends(require("layers.process"))):
+        gw = app.state.gateway
+        run_id = gw.rpc(
+            "request_variables",
+            {
+                "p_actor": principal.user_id,
+                "p": body.model_dump(mode="json", exclude_none=True),
+                "p_stale_minutes": settings.job_stale_minutes,
+            },
+        )
+
+        def record(message: str) -> None:
+            gw.rpc("fail_run", {"p_run": run_id, "p_code": "trigger_failed", "p_message": message})
+
+        launch(run_id, record)
+        return {"run_id": run_id, "status": "queued"}
 
     return app
 

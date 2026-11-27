@@ -75,10 +75,13 @@ class LocalJobRunner:
         return f"local:{job_id}"
 
     def recover(self) -> int:
-        rows = self.gateway.select("import_jobs", {"select": "id", "status": "eq.queued", "order": "created_at.asc"})
-        for row in rows:
-            self.start(row["id"])
-        return len(rows)
+        count = 0
+        for table in ("import_jobs", "analysis_runs"):
+            rows = self.gateway.select(table, {"select": "id", "status": "eq.queued", "order": "created_at.asc"})
+            for row in rows:
+                self.start(row["id"])
+            count += len(rows)
+        return count
 
     def wait(self) -> None:
         """Espera a que la cola quede vacía (pruebas)."""
@@ -116,7 +119,7 @@ class LocalJobRunner:
             )
 
     def _interrupted(self, job_id: str, code: str, message: str) -> None:
-        # `fail_job` no cambia nada si el worker ya había cerrado el trabajo.
+        # Cada función actúa solo sobre su tipo de trabajo y no cambia nada si ya estaba cerrado.
         self.gateway.rpc(
             "fail_job",
             {
@@ -127,6 +130,7 @@ class LocalJobRunner:
                 "p_errors": [{"code": code, "message": message}],
             },
         )
+        self.gateway.rpc("fail_run", {"p_run": job_id, "p_code": code, "p_message": message})
 
 
 def build_runner(settings: Settings, gateway=None):

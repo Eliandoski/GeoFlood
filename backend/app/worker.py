@@ -12,6 +12,7 @@ from pathlib import Path
 from . import __version__
 from .config import Settings, get_settings
 from .errors import ApiError
+from .features import run_features
 from .geo.common import GRID_EPSG, TEST_TAG, ValidationFailure, issue, sha256_file
 from .geo.grid import GridSpec, grid_for, perimeter_from_geojson, perimeter_mask, write_mask
 from .geo.raster import inspect_raster, normalize_raster
@@ -294,6 +295,11 @@ def run_job(job_id: str, gateway, settings: Settings) -> str:
     """Devuelve «succeeded», «invalid», «failed» o «skipped»."""
     context = gateway.rpc("claim_job", {"p_job": job_id})
     if not context:
+        # El identificador puede ser de un cálculo de variables (módulo 2).
+        analysis = gateway.rpc("claim_run", {"p_run": job_id})
+        if analysis:
+            with tempfile.TemporaryDirectory(prefix="geoflood-") as directory:
+                return run_features(analysis, gateway, settings, Path(directory))
         log.warning("El trabajo %s no está pendiente; no se hace nada.", job_id)
         return "skipped"
     with tempfile.TemporaryDirectory(prefix="geoflood-") as directory:

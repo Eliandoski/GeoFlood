@@ -80,6 +80,8 @@ Estados de una versión: `awaiting_upload` → `queued` → `processing` → `va
 - Una versión rechazada se corrige cargando una versión nueva.
 - Solo se publica una versión por capa. El material de prueba tiene prohibida la publicación por una restricción de la base.
 
+Los datos reales exigen **condiciones de uso** al importar; solo el material de prueba puede omitirlas.
+
 Un archivo se marca automáticamente como material de prueba si contiene la propiedad `material_prueba` (vector) o la etiqueta `GEOFLOOD_MATERIAL_PRUEBA` (GeoTIFF).
 
 ## Almacenamiento
@@ -90,6 +92,26 @@ Bucket privado `geodata`:
 - `processed/<versión>/<trabajo>/<archivo>`: derivados.
 
 La ERS (RNF-BDD-002) pide geometrías en PostGIS y rásteres en almacenamiento de objetos: así queda.
+
+## Variables geoespaciales (RF-005, primera parte)
+
+Se calculan sobre la cuadrícula de referencia, solo en las celdas del perímetro (el resto es NoData `-9999`).
+
+| Código | Variable | Unidad | Método |
+|---|---|---|---|
+| `dist_cauces` | Distancia a cauces | m | Euclidiana exacta del centro de la celda al elemento más cercano; 0 dentro de un polígono de agua |
+| `dens_drenaje` | Densidad de drenaje | km/km² | Longitud de líneas en un círculo de radio R, dividida por el área de la ventana |
+| `dist_vias` | Distancia a vías | m | Igual que cauces |
+| `dens_vial` | Densidad vial | km/km² | Igual que drenaje |
+
+- Radio R: 500 m por defecto (100 a 2000 m). **Pendiente de validar** con quien asesore la hidrología.
+- Se usan todos los elementos, también los de fuera del perímetro, para evitar efectos de borde. Si los datos no se extienden lo suficiente, el cálculo lo avisa.
+- Los contornos de polígonos de agua no suman longitud a la densidad.
+- Discretización: las líneas se reparten en tramos de 1 m entre celdas de 12,5 m y la ventana circular se compone de celdas completas. Con radios pequeños el error relativo por celda es mayor.
+- Contraste con datos reales (área INEC, OpenStreetMap, R = 500 m, 200 celdas al azar): las distancias difieren menos de 1 mm del cálculo geométrico; las densidades difieren en mediana 0,001 (drenaje) y 0,016 km/km² (vial), con máximos de 0,05 y 0,15.
+- Cada ejecución registra sus entradas (versión y SHA-256), cuadrícula, parámetros, versiones de software, estadísticas y archivos (`runs/<ejecución>/`): GeoTIFF y una imagen PNG para el mapa.
+
+**Antes de modelar:** el área censal del INEC incluye tramos de río y estuario. Habrá que excluir los cuerpos de agua de las celdas de entrenamiento y de los mapas.
 
 ## Versiones nativas
 

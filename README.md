@@ -1,6 +1,6 @@
 # GeoFlood-AI
 
-Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Esta primera entrega implementa el **módulo 1: gestión de datos geoespaciales**.
+Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y la primera parte del **módulo 2: variables geoespaciales** (distancias y densidades de cauces y vías).
 
 Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
@@ -8,13 +8,14 @@ Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo rea
 
 | Parte | Estado |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (3 migraciones); registro público desactivado |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (4 migraciones); registro público desactivado |
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
 | API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
 | Flujo navegador → API → worker → PostGIS → mapa | **Verificado en producción** (Vercel, Render y Supabase) con el perímetro sintético: 11 s de espera y 4,4 s de proceso con el servicio ya activo. La batería completa de 21 verificaciones se ejecutó en local, antes de la cola de trabajos |
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
-| Perímetro urbano oficial | **Pendiente**: solo se ha probado con geometrías sintéticas |
+| Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
+| Límite urbano municipal oficial | **Pendiente** |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
 
@@ -72,7 +73,7 @@ La pestaña **Actions** ejecutará las pruebas, construirá la imagen y arrancar
 
 ### 2. Supabase
 
-El proyecto **GeoFlood** ya tiene las migraciones aplicadas. Falta, en el panel de Supabase:
+El proyecto **GeoFlood** ya tiene las migraciones aplicadas (en otro proyecto, ejecuta también `supabase/tests/reglas_variables.sql`). Falta, en el panel de Supabase:
 
 1. **Desactivar el registro público:** Authentication → Sign In / Providers → desactiva *Allow new users to sign up*. Una cuenta sin rol no puede ver nada, pero conviene que solo la administración cree cuentas.
 2. **Crear tu cuenta:** Authentication → Users → *Add user* (marca *Auto Confirm User*).
@@ -201,6 +202,10 @@ El script guarda la clave secreta en Secret Manager, construye la imagen y despl
 
 El sistema comprueba forma, validez, CRS, ubicación y superficie, pero **no puede saber si un archivo es el oficial**: esa verificación es del equipo.
 
+## Variables geoespaciales
+
+En el panel, **Variables** → elige la capa de cauces, la de vías y el radio de densidad → **Calcular variables**. Se usa la cuadrícula de referencia. Cada cálculo muestra sus mapas, estadísticas, avisos, entradas y archivos GeoTIFF. Los requiere el permiso `layers.process`; cualquier rol técnico puede consultarlos.
+
 ## Verificación
 
 ```bash
@@ -226,7 +231,7 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados (27 de noviembre de 2026): 86 pruebas del backend (88 % de cobertura), 5 del frontend, reglas SQL de acceso y rendimiento y visor público con una capa simulada. Las 21 de 21 verificaciones desde el navegador (Microsoft Edge) se ejecutaron **antes** de incorporar la cola de trabajos para Render.
+Resultados (27 de noviembre de 2026): 102 pruebas del backend (89 % de cobertura), 6 del frontend, reglas SQL de acceso, rendimiento y variables, y 22 de 22 verificaciones desde el navegador (Microsoft Edge), con API y worker locales contra el Supabase real.
 
 ## Límites conocidos
 

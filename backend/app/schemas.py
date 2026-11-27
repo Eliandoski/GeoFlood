@@ -2,6 +2,7 @@ import re
 import unicodedata
 from datetime import date, timedelta
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -60,6 +61,13 @@ class ImportRequest(BaseModel):
         return "raster" if self.category in RASTER_CATEGORIES else "vector"
 
     @model_validator(mode="after")
+    def _license(self):
+        # RNF-OTR-004: los datos reales entran con sus condiciones de uso; después no se pueden editar.
+        if not self.is_test_material and len(self.license_terms) < 3:
+            raise ValueError("Indica las condiciones de uso de la fuente (obligatorio para datos reales)")
+        return self
+
+    @model_validator(mode="after")
     def _extension(self):
         allowed = EXTENSIONS[self.data_type]
         if not safe_filename(self.filename).endswith(allowed):
@@ -75,3 +83,17 @@ class ProcessRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     object_path: str = Field(min_length=1, max_length=600)
+
+
+class VariablesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    waterways_version_id: UUID | None = None
+    road_network_version_id: UUID | None = None
+    density_radius_m: int = Field(default=500, ge=100, le=2000)
+
+    @model_validator(mode="after")
+    def _inputs(self):
+        if not (self.waterways_version_id or self.road_network_version_id):
+            raise ValueError("Elige al menos una capa de cauces o de vías")
+        return self

@@ -11,6 +11,8 @@ const Login = lazy(() => import('./pages/Login'))
 const Layers = lazy(() => import('./pages/Layers'))
 const NewImport = lazy(() => import('./pages/NewImport'))
 const VersionDetail = lazy(() => import('./pages/VersionDetail'))
+const Variables = lazy(() => import('./pages/Variables'))
+const RunDetail = lazy(() => import('./pages/RunDetail'))
 
 const Loading = () => <div className="mx-auto max-w-3xl p-6"><ListSkeleton /></div>
 
@@ -38,6 +40,8 @@ export default function App() {
       <Route path="/tecnico" element={<Technical><Layers /></Technical>} />
       <Route path="/tecnico/importar" element={<Technical><NewImport /></Technical>} />
       <Route path="/tecnico/capas/:id" element={<Technical><VersionDetail /></Technical>} />
+      <Route path="/tecnico/variables" element={<Technical><Variables /></Technical>} />
+      <Route path="/tecnico/variables/:id" element={<Technical><RunDetail /></Technical>} />
       <Route path="*" element={<main className="mx-auto max-w-lg p-6"><Empty title="Esta página no existe" action={<Link to="/" className="btn-primary">Ir al visor</Link>} /></main>} />
     </Routes>
   </Suspense>

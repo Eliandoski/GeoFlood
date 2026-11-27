@@ -16,6 +16,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RF-002 Ingesta vectorial | `backend/app/geo/vector.py` | U (las 4 categorías), E (perímetro, cauces, red vial) | Implementado; falta el perímetro oficial |
 | RF-003 Normalización a 12,5 m | `geo/grid.py`, `geo/raster.py` | U, E, `check_outputs.py` sobre archivos de Storage | Implementado |
 | RF-004 Versionado y metadatos | migración `…0002` | U, S, E | Implementado |
+| RF-005 Variables derivadas | `geo/variables.py`, migración `…270002` | U, S, E, contraste geométrico con datos reales | **Parcial:** distancias y densidades; faltan TWI, SPI, NDVI y NDBI |
 | RF-013 Autorización por roles | migraciones, `app/auth.py` | U, S, E (positivos y negativos) | Implementado |
 | RIE-UI-003 Errores sin resultados incompletos | cierre transaccional `complete_ingest` | U, E | Implementado |
 | RIE-UI-004 Adaptación móvil | `frontend/` | E a 390 px, sin desplazamiento horizontal | Implementado |
@@ -23,8 +24,8 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RNF-BDD-002 PostGIS, GiST y objetos | migración `…0002` | S, E | Implementado |
 | RNF-BDD-003 Metadatos | `layer_versions`, `layer_assets` | E | Implementado |
 | RNF-CAL-005 JWT y RBAC | `app/auth.py`, RLS | U, S, E | Implementado |
-| RNF-CAL-006 Cobertura ≥ 80 % | `backend/tests` | 88 % del backend | Implementado en backend; el frontend no tiene medición |
-| RNF-OTR-004 Licencias | `license_terms`, exigidas al publicar | S | Implementado |
+| RNF-CAL-006 Cobertura ≥ 80 % | `backend/tests` | 89 % del backend | Implementado en backend; el frontend no tiene medición |
+| RNF-OTR-004 Licencias | `license_terms`, obligatorias al importar datos reales y al publicar | U, S | Implementado |
 | RNF-OTR-005 Datos personales | vista pública sin cuentas ni atributos | S, E | Implementado |
 
 ## Parciales o sin verificar
@@ -51,7 +52,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 
 ## Pendientes
 
-RF-005 a RF-010 (módulos 2 a 4), RIE-UI-002 (SHAP), RNF-BDD-004 (respaldo y restauración), RNF-RES-003 (WMS/WFS), RNF-CAL-001 a 004 y 007, RNF-OTR-003 (incidentes). Ver [hoja de ruta](hoja-de-ruta.md).
+RF-006 a RF-010 (módulos 3 y 4), RIE-UI-002 (SHAP), RNF-BDD-004 (respaldo y restauración), RNF-RES-003 (WMS/WFS), RNF-CAL-001 a 004 y 007, RNF-OTR-003 (incidentes). Ver [hoja de ruta](hoja-de-ruta.md).
 
 ## Decisiones que la ERS dejaba abiertas
 

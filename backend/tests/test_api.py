@@ -52,6 +52,7 @@ BODY = {
     "layer_name": "Perímetro urbano",
     "source_name": "Municipio",
     "source_date": "2026-01-15",
+    "license_terms": "Uso académico",
     "filename": "Perímetro Urbano (v2).geojson",
     "size_bytes": 1200,
 }

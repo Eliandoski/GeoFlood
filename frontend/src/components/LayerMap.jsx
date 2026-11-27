@@ -1,7 +1,7 @@
 // Mapa de capas (controles base y manejo táctil tomados de Alertas Esmeraldas).
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GeoJSON, LayersControl, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { GeoJSON, ImageOverlay, LayersControl, MapContainer, TileLayer, useMap } from 'react-leaflet'
 import { Lock, Move } from 'lucide-react'
 import L from 'leaflet'
 import { LAYER_STYLE, MAP_CENTER, SATELLITE_URL, TILE_ATTRIBUTION, TILE_URL } from '../lib/tiles'
@@ -29,13 +29,16 @@ function TouchPan() {
   </button>
 }
 
+// [oeste, sur, este, norte] → esquinas que usa Leaflet.
+const corners = ([w, s, e, n]) => [[s, w], [n, e]]
+
 // Encuadra las capas visibles cada vez que cambia el conjunto.
 function Fit({ layers }) {
   const map = useMap()
   const signature = layers.map((l) => l.id).join('|')
   useEffect(() => {
     const bounds = L.latLngBounds([])
-    layers.forEach((layer) => { const b = L.geoJSON(layer.data).getBounds(); if (b.isValid()) bounds.extend(b) })
+    layers.forEach((layer) => { const b = layer.image ? L.latLngBounds(corners(layer.bounds)) : L.geoJSON(layer.data).getBounds(); if (b.isValid()) bounds.extend(b) })
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 })
   }, [signature, map]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
@@ -58,7 +61,7 @@ function popup(feature, layer, title) {
 // Las capas muy densas (p. ej. la red vial) se dibujan en un lienzo para que el mapa siga fluido.
 const DENSE = 1500
 
-/** layers: [{ id, name, category, data (GeoJSON), isTest }] */
+/** layers: [{ id, name, category, data (GeoJSON), isTest }] o [{ id, image (URL), bounds, opacity }] */
 export default function LayerMap({ layers = [], className = 'map', label = 'Mapa de capas' }) {
   const canvas = useMemo(() => L.canvas({ padding: 0.5 }), [])
   return <div role="region" aria-label={label}>
@@ -66,6 +69,7 @@ export default function LayerMap({ layers = [], className = 'map', label = 'Mapa
       <TouchPan />
       <BaseLayers />
       {layers.map((l) => {
+        if (l.image) return <ImageOverlay key={l.id} url={l.image} bounds={corners(l.bounds)} opacity={l.opacity} />
         const style = { ...(LAYER_STYLE[l.category] || LAYER_STYLE.perimeter), ...(l.isTest ? { dashArray: '8 6' } : {}) }
         const dense = l.data.features?.length > DENSE ? { renderer: canvas } : {}
         return <GeoJSON key={l.id} data={l.data} style={style} {...dense}
