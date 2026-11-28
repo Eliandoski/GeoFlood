@@ -1,7 +1,7 @@
 // Mapa de capas (controles base y manejo táctil tomados de Alertas Esmeraldas).
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GeoJSON, ImageOverlay, LayersControl, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { CircleMarker, GeoJSON, ImageOverlay, LayersControl, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { Lock, Move } from 'lucide-react'
 import L from 'leaflet'
 import { LAYER_STYLE, MAP_CENTER, SATELLITE_URL, TILE_ATTRIBUTION, TILE_URL } from '../lib/tiles'
@@ -58,11 +58,20 @@ function popup(feature, layer, title) {
   layer.bindPopup(box)
 }
 
+function Pick({ onPick }) {
+  useMapEvents({ click: (event) => onPick({ latitude: event.latlng.lat, longitude: event.latlng.lng }) })
+  return null
+}
+
 // Las capas muy densas (p. ej. la red vial) se dibujan en un lienzo para que el mapa siga fluido.
 const DENSE = 1500
 
-/** layers: [{ id, name, category, data (GeoJSON), isTest }] o [{ id, image (URL), bounds, opacity }] */
-export default function LayerMap({ layers = [], className = 'map', label = 'Mapa de capas' }) {
+/**
+ * layers: [{ id, name, category, data (GeoJSON), isTest }] o [{ id, image (URL), bounds, opacity }]
+ * onPick: si se indica, un toque en el mapa entrega ese punto y las geometrías no abren ventanas.
+ * point: punto consultado que se marca en el mapa.
+ */
+export default function LayerMap({ layers = [], className = 'map', label = 'Mapa de capas', onPick, point }) {
   const canvas = useMemo(() => L.canvas({ padding: 0.5 }), [])
   return <div role="region" aria-label={label}>
     <MapContainer center={MAP_CENTER} zoom={13} className={className} scrollWheelZoom={false} dragging={!coarse}>
@@ -72,10 +81,12 @@ export default function LayerMap({ layers = [], className = 'map', label = 'Mapa
         if (l.image) return <ImageOverlay key={l.id} url={l.image} bounds={corners(l.bounds)} opacity={l.opacity} />
         const style = { ...(LAYER_STYLE[l.category] || LAYER_STYLE.perimeter), ...(l.isTest ? { dashArray: '8 6' } : {}) }
         const dense = l.data.features?.length > DENSE ? { renderer: canvas } : {}
-        return <GeoJSON key={l.id} data={l.data} style={style} {...dense}
+        return <GeoJSON key={l.id} data={l.data} style={style} {...dense} interactive={!onPick}
           pointToLayer={(_feature, latlng) => L.circleMarker(latlng, { ...style, ...dense, radius: 7 })}
-          onEachFeature={(feature, layer) => popup(feature, layer, l.name)} />
+          onEachFeature={onPick ? undefined : (feature, layer) => popup(feature, layer, l.name)} />
       })}
+      {onPick && <Pick onPick={onPick} />}
+      {point && <CircleMarker center={[point.latitude, point.longitude]} radius={8} interactive={false} pathOptions={{ color: '#13302B', weight: 3, fillColor: '#ffffff', fillOpacity: 1 }} />}
       <Fit layers={layers} />
     </MapContainer>
   </div>

@@ -13,8 +13,16 @@ from . import __version__
 from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
 from .errors import ApiError
+from .explanations import ExplanationStore
 from .jobs import build_runner
-from .schemas import ImportRequest, ModelRequest, ProcessRequest, VariablesRequest, safe_filename
+from .schemas import (
+    ExplainRequest,
+    ImportRequest,
+    ModelRequest,
+    ProcessRequest,
+    VariablesRequest,
+    safe_filename,
+)
 from .supabase import SupabaseGateway
 from .versions import native_versions
 
@@ -42,6 +50,7 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
     app.state.gateway = gateway or SupabaseGateway(settings)
     app.state.verifier = verifier or TokenVerifier(settings.base_url)
     app.state.runner = runner or build_runner(settings, app.state.gateway)
+    app.state.explanations = ExplanationStore(app.state.gateway)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
@@ -198,6 +207,10 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
         launch(model_id, record)
         return {"model_id": model_id, "status": "queued"}
+
+    @app.post("/v1/models/{model_id}/explain")
+    def explain_cell(model_id: UUID, body: ExplainRequest, _: Principal = Depends(require("layers.read"))):
+        return app.state.explanations.explain(str(model_id), body.longitude, body.latitude)
 
     return app
 

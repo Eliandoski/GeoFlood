@@ -1,4 +1,4 @@
-"""Trabajo del módulo 3: prepara las entradas, entrena el modelo y registra sus resultados."""
+"""Trabajo de los módulos 3 y 4: entrena el modelo, genera sus mapas y explicación y registra todo."""
 
 import csv
 import json
@@ -25,6 +25,7 @@ from .geo.modeling import (
     water_from_raster,
 )
 from .geo.variables import statistics, write_preview, write_variable
+from .products import build_products
 from .versions import native_versions
 
 log = logging.getLogger("geoflood.training")
@@ -190,6 +191,11 @@ def run_training(context: dict, gateway, settings: Settings, workdir: Path) -> s
             "stats": stats,
         }
 
+        products = build_products(spec, stack, result, options.seed, workdir, store, tags)
+        summary |= products["summary"]
+        warnings += products["warnings"]
+        assets.append(products["asset"])
+
         variables = [{"code": code} | described[code] | report for code, report in result["variable_report"].items()]
         gateway.rpc(
             "complete_model",
@@ -199,7 +205,8 @@ def run_training(context: dict, gateway, settings: Settings, workdir: Path) -> s
                     "variables": variables,
                     "metrics": result["metrics"],
                     "assets": assets,
-                    "maps": [mapped],
+                    "maps": [mapped, products["map"]],
+                    "shap": products["shap"],
                     "summary": summary,
                     "warnings": warnings,
                     "processing_info": {

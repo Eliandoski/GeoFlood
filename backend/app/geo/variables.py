@@ -35,6 +35,9 @@ SOURCES = {
 # Rampa secuencial de un solo tono: más oscuro = valor mayor.
 RAMP = np.array([(204, 227, 253), (157, 200, 247), (81, 156, 237), (35, 112, 205), (15, 74, 150)], dtype="float64")
 RAMP_HEX = ["#cce3fd", "#9dc8f7", "#519ced", "#2370cd", "#0f4a96"]
+# Cinco clases ordenadas: mismo tono, empezando más oscuro para que la primera se distinga del fondo.
+CLASS_HEX = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"]
+CLASS_COLOURS = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for h in CLASS_HEX], dtype="uint8")
 
 
 def cell_centres(spec: GridSpec, mask: np.ndarray):
@@ -175,41 +178,63 @@ def write_variable(spec: GridSpec, values: np.ndarray, destination: Path, tags: 
 STRETCH_FROM_P2 = {"elevacion", "ndvi", "ndbi", "twi"}
 
 
-def write_preview(
-    spec: GridSpec, values: np.ndarray, stats: dict, destination: Path, max_size: int = 900, from_p2: bool = False
-) -> dict:
-    """PNG coloreado en WGS 84 para superponer en el mapa. Devuelve extensión y escala usada."""
+def _to_wgs84(spec: GridSpec, values: np.ndarray, nodata: float, max_size: int):
+    """Lleva la cuadrícula a WGS 84 sin mezclar valores. Devuelve (matriz, [oeste, sur, este, norte])."""
     west, south, east, north = transform_bounds(spec.crs, "EPSG:4326", *spec.bounds, densify_pts=21)
     step = max(east - west, north - south) / min(max_size, max(spec.width, spec.height))
     width, height = max(1, round((east - west) / step)), max(1, round((north - south) / step))
-    warped = np.full((height, width), NODATA, dtype="float32")
+    warped = np.full((height, width), nodata, dtype=values.dtype)
     reproject(
         values,
         warped,
         src_transform=spec.transform,
         src_crs=spec.crs,
-        src_nodata=NODATA,
+        src_nodata=nodata,
         dst_transform=from_bounds(west, south, east, north, width, height),
         dst_crs="EPSG:4326",
-        dst_nodata=NODATA,
+        dst_nodata=nodata,
         resampling=Resampling.nearest,
     )
-    low = stats["p2"] if from_p2 else stats["min"]
-    high = stats["p98"] if stats["p98"] > low else max(stats["max"], low + 1.0)
-    valid = warped != NODATA
-    scaled = np.clip((np.where(valid, warped, low) - low) / (high - low), 0, 1)
-    stops = np.linspace(0, 1, len(RAMP))
-    rgba = np.zeros((4, height, width), dtype="uint8")
-    for channel in range(3):
-        rgba[channel] = np.interp(scaled, stops, RAMP[:, channel]).round().astype("uint8")
-    rgba[3] = np.where(valid, 255, 0)
+    return warped, [round(v, 8) for v in (west, south, east, north)]
+
+
+def _write_png(rgba: np.ndarray, destination: Path) -> None:
+    _, height, width = rgba.shape
     with warnings.catch_warnings():
         # El PNG no lleva georreferencia propia: su extensión se guarda en la base.
         warnings.simplefilter("ignore", NotGeoreferencedWarning)
         with rasterio.open(destination, "w", driver="PNG", width=width, height=height, count=4, dtype="uint8") as png:
             png.write(rgba)
+
+
+def write_class_preview(spec: GridSpec, classes: np.ndarray, destination: Path, max_size: int = 900) -> dict:
+    """PNG de las cinco clases (1 a 5; 0 sin dato), cada una con un color de la rampa."""
+    warped, bounds = _to_wgs84(spec, classes, 0, max_size)
+    palette = np.vstack([np.zeros(3, dtype="uint8"), CLASS_COLOURS])
+    rgba = np.zeros((4, *warped.shape), dtype="uint8")
+    rgba[:3] = palette[warped].transpose(2, 0, 1)
+    rgba[3] = np.where(warped > 0, 255, 0)
+    _write_png(rgba, destination)
+    return {"bounds": bounds}
+
+
+def write_preview(
+    spec: GridSpec, values: np.ndarray, stats: dict, destination: Path, max_size: int = 900, from_p2: bool = False
+) -> dict:
+    """PNG coloreado en WGS 84 para superponer en el mapa. Devuelve extensión y escala usada."""
+    warped, bounds = _to_wgs84(spec, values, NODATA, max_size)
+    low = stats["p2"] if from_p2 else stats["min"]
+    high = stats["p98"] if stats["p98"] > low else max(stats["max"], low + 1.0)
+    valid = warped != NODATA
+    scaled = np.clip((np.where(valid, warped, low) - low) / (high - low), 0, 1)
+    stops = np.linspace(0, 1, len(RAMP))
+    rgba = np.zeros((4, *warped.shape), dtype="uint8")
+    for channel in range(3):
+        rgba[channel] = np.interp(scaled, stops, RAMP[:, channel]).round().astype("uint8")
+    rgba[3] = np.where(valid, 255, 0)
+    _write_png(rgba, destination)
     return {
-        "bounds": [round(v, 8) for v in (west, south, east, north)],
+        "bounds": bounds,
         "scale": {
             "low": low,
             "high": high,

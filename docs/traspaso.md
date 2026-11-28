@@ -21,7 +21,7 @@ Plataforma web y móvil para generar y publicar mapas de **susceptibilidad a inu
 | 1. Datos geoespaciales | Ingesta, validación, normalización, versiones | **En producción** |
 | 2. Variables | TWI, SPI, NDVI, NDBI, distancias, densidades, elevación, pendiente | **En producción**; falta contrastar con QGIS o SAGA |
 | 3. Análisis predictivo | VIF, LightGBM con 5 bloques espaciales, inferencia | **En producción**; no alcanza la meta |
-| 4. Mapas y explicación | Probabilidad continua, 5 clases Jenks, SHAP | Pendiente |
+| 4. Mapas y explicación | Probabilidad continua, 5 clases Jenks, SHAP | **Implementado**, por verificar en producción |
 | 5. Visor y exportación | Publicar mapas, filtros, reportes, GeoTIFF/GeoJSON | Parcial: solo capas vectoriales |
 | Transversal | Acceso, roles, auditoría, cuentas | Parcial |
 
@@ -100,7 +100,7 @@ Perímetro censal INEC, vías y cauces de OpenStreetMap, inventario de inundacio
 | `backend/app/geo/` | `common`, `grid`, `raster`, `vector`, `terrain`, `spectral`, `variables` |
 | `backend/tests/` | Pruebas; `conftest.py` tiene una pasarela simulada |
 | `frontend/src/` | `pages/`, `components/`, `lib/`, `state/AuthContext.jsx`; `vercel.json` fija la CSP |
-| `supabase/migrations/` (6) | `…260001` acceso, `…260002` datos, `…270001` GeoJSON paginado, `…270002` y `…270003` variables (**las 5 aplicadas:** no editarlas); `…280001` modelos (**aplicada** el 28-11-2026) |
+| `supabase/migrations/` (7) | `…260001` acceso, `…260002` datos, `…270001` GeoJSON paginado, `…270002` y `…270003` variables (**las 5 aplicadas:** no editarlas); `…280001` modelos y `…280002` clases y SHAP (**aplicadas** el 28-11-2026) |
 | `supabase/tests/` | Pruebas SQL que se revierten solas |
 | `scripts/datos/` | Descarga del área INEC, OpenStreetMap e inventario |
 | `scripts/verify/` | Extremo a extremo (`e2e.mjs`, `serve.mjs`, `check_outputs.py`, `visor.mjs`) |
@@ -211,9 +211,15 @@ Para mejorar el modelo (decisión del equipo): más y mejores registros de la SG
 
 ### 8.3 Módulo 4 (RF-009, RF-010, RIE-UI-002)
 
-- Mapa de probabilidad continua (GeoTIFF optimizado para la nube).
-- Cinco clases **Jenks** (muy baja a muy alta), guardando los cortes.
-- Contribuciones SHAP ligadas al modelo y la ejecución, con gráficos para usuarios técnicos. Explican el modelo, no causalidad.
+Hecho: `geo/classify.py`, `geo/explain.py`, `products.py`, `explanations.py`, `POST /v1/models/{id}/explain`, migración `202611280002_mapas_explicacion.sql` (tabla `model_shap`, mapa `classes` con cortes, archivo `contributions`), prueba `reglas_mapas.sql` y las vistas en el detalle del modelo. Método y resultados en [datos-geoespaciales.md](datos-geoespaciales.md). Verificado: 149 pruebas del backend (93 %), 6 del frontend, ejecución local con datos reales y navegador con respuestas simuladas.
+
+Falta, en este orden y con autorización:
+
+1. Hecho: migración ensayada, aplicada y probada.
+2. Comprobar que Render y Vercel publican.
+3. Entrenar un modelo nuevo en Render (el `9df1da49` no tiene clases ni explicación), medir el tiempo y probar la consulta por punto.
+
+Para decidir: la importancia de las variables viales sugiere sesgo de reporte. Se puede entrenar sin ellas como **análisis adicional declarado**, sin sustituir el resultado principal.
 
 ### 8.4 Módulo 5 y requisitos transversales
 

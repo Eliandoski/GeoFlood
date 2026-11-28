@@ -20,6 +20,9 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RF-006 Multicolinealidad | `geo/modeling.py`, tabla `model_variables` | U, ejecución local con datos reales | Implementado; ejecutado en producción |
 | RF-007 Entrenamiento espacial | `geo/modeling.py`, `training.py` | U (incluida la ausencia de fuga), ejecución local | Implementado; ejecutado en producción |
 | RF-008 Inferencia | `geo/modeling.py`, tabla `maps` | U, ejecución local | Implementado; ejecutado en producción |
+| RF-009 Clasificación Jenks | `geo/classify.py`, tabla `maps` | U (contra búsqueda exhaustiva), ejecución local | Implementado; falta verificar en producción |
+| RF-010 Explicabilidad | `geo/explain.py`, tabla `model_shap` | U (contra el cálculo directo), ejecución local | Implementado; falta verificar en producción |
+| RIE-UI-002 Gráficos SHAP | `components/Explanation.jsx` | Navegador con respuestas simuladas | Implementado; falta verificar en producción |
 | RNF-CAL-003 Cinco particiones sin fuga | `geo/modeling.py` | U, ejecución local | Implementado; ejecutado en producción |
 | RF-013 Autorización por roles | migraciones, `app/auth.py` | U, S, E (positivos y negativos) | Implementado |
 | RIE-UI-003 Errores sin resultados incompletos | cierre transaccional `complete_ingest` | U, E | Implementado |
@@ -50,7 +53,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RNF-CAL-002 Meta del modelo | **No se cumple:** AUC-ROC 0,652 y Brier 0,256 (meta ≥ 0,92 y ≤ 0,10). El sistema marca el modelo como no aceptado |
 | RNF-CAL-007 Reproducibilidad | Semilla, entradas, hiperparámetros, conjunto y modelos guardados; repetición idéntica en local y mismas métricas en Render. Sin DVC ni MLflow |
 | RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). El entrenamiento y la inferencia tardaron 72 s en Render |
-| RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM añadido (módulo 3); SHAP pendiente |
+| RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM añadido; SHAP con el TreeSHAP de LightGBM, sin la librería `shap` |
 | RNF-RES-002 Contenedores | `Dockerfile` con versiones fijadas; imagen construida y en ejecución en Render |
 | RNF-CAL-008 Portabilidad | Una sola imagen para Render y Cloud Run; verificada en Render, no en Cloud Run |
 | RNF-OTR-001 Idioma | Interfaz en español (algunos mensajes técnicos de GEOS aparecen en inglés) |
@@ -58,7 +61,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 
 ## Pendientes
 
-RF-009 y RF-010 (módulo 4), RIE-UI-002 (SHAP), RNF-BDD-004 (respaldo y restauración), RNF-RES-003 (WMS/WFS), RNF-CAL-001 y 004, RNF-OTR-003 (incidentes), RNF-USA-001 (prueba con analistas) y RIE-HW-001 (equipos reales). Ver [hoja de ruta](hoja-de-ruta.md).
+RNF-BDD-004 (respaldo y restauración), RNF-RES-003 (WMS/WFS), RNF-CAL-001 y 004, RNF-OTR-003 (incidentes), RNF-USA-001 (prueba con analistas) y RIE-HW-001 (equipos reales). Ver [hoja de ruta](hoja-de-ruta.md).
 
 ## Decisiones que la ERS dejaba abiertas
 

@@ -133,3 +133,12 @@ class ModelRequest(BaseModel):
     negative_ratio: int = Field(default=1, ge=1, le=5)
     repetitions: int = Field(default=10, ge=1, le=20)
     seed: int = Field(default=42, ge=0, le=1_000_000_000)
+
+
+class ExplainRequest(BaseModel):
+    """Punto que se quiere explicar, en grados (WGS 84)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90)

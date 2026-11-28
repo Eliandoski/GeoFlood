@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Download } from 'lucide-react'
+import { ClassLegend, Importance, PointExplanation } from '../components/Explanation'
 import LayerMap from '../components/LayerMap'
 import { Legend, OpacityControl, downloadObject, usePreview } from '../components/preview'
-import { Empty, ListSkeleton, Notice, PageHeader, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
-import { wakeApi } from '../lib/api'
+import { Empty, FilterTabs, ListSkeleton, Notice, PageHeader, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
+import { explainCell, wakeApi } from '../lib/api'
 import { fmtBytes, fmtDate, fmtNumber } from '../lib/labels'
 import { INPUT_ROLE, MODEL_PARAMETERS, MODEL_STATUS, verdict } from '../lib/models'
 import { VARIABLE_ORDER, isRunning } from '../lib/variables'
@@ -12,14 +13,15 @@ import { supabase, unwrap } from '../lib/supabase'
 
 async function fetchModel(id) {
   const model = await unwrap(supabase.from('models')
-    .select('*, model_inputs(role, layer_versions(id, version_number, layers(name))), model_variables(*), model_assets(*), maps(*)')
+    .select('*, model_inputs(role, layer_versions(id, version_number, layers(name))), model_variables(*), model_assets(*), maps(*), model_shap(*)')
     .eq('id', id).maybeSingle(), 'No se pudo leer el modelo.')
   if (!model) return { model: null }
   return { model, grid: await unwrap(supabase.rpc('reference_grid')) }
 }
 
 const metric = (value) => fmtNumber(value, 3)
-const ASSET = { dataset: 'Conjunto de entrenamiento (CSV)', model: 'Modelo LightGBM (JSON)' }
+const ASSET = { dataset: 'Conjunto de entrenamiento (CSV)', model: 'Modelo LightGBM (JSON)', contributions: 'Contribuciones SHAP por celda (GeoTIFF)' }
+const MAP_NAME = { probability: 'Mapa de probabilidad (GeoTIFF)', classes: 'Mapa de cinco clases (GeoTIFF)' }
 
 function Figure({ label, value, children }) {
   return <div className="card">
@@ -34,11 +36,29 @@ export default function ModelDetail() {
   const { data, error, loading, load } = useLoad(() => fetchModel(id), [id])
   const [opacity, setOpacity] = useState(0.75)
   const [failure, setFailure] = useState('')
+  const [view, setView] = useState('classes')
+  const [point, setPoint] = useState(null)
+  const [explained, setExplained] = useState({})
+  const asked = useRef(0)
   const model = data?.model
   usePolling(isRunning(model), () => load(true), 3000)
   usePolling(isRunning(model), wakeApi, 60000)
-  const map = model?.maps?.find((m) => m.kind === 'probability')
+  const classified = model?.maps?.find((m) => m.kind === 'classes')
+  const map = (view === 'classes' && classified) || model?.maps?.find((m) => m.kind === 'probability')
   const preview = usePreview(map)
+
+  // Solo se muestra la respuesta del último punto pedido.
+  const ask = async (next) => {
+    const turn = ++asked.current
+    setPoint(next)
+    setExplained({ loading: true })
+    try {
+      const answer = await explainCell(id, next)
+      if (turn === asked.current) setExplained({ answer })
+    } catch (e) {
+      if (turn === asked.current) setExplained({ error: e.message })
+    }
+  }
 
   const back = '/tecnico/modelos'
   if (loading && !data) return <><PageHeader title="Modelo" back={back} /><ListSkeleton /></>
@@ -51,11 +71,12 @@ export default function ModelDetail() {
   const stale = data.grid && model.grid_id !== data.grid.id
   const variables = [...(model.model_variables || [])].sort((a, b) => VARIABLE_ORDER.indexOf(a.code) - VARIABLE_ORDER.indexOf(b.code))
   const layers = []
-  if (map && preview.url) layers.push({ id: `img-${map.id}`, image: preview.url, bounds: map.preview_bounds, opacity })
+  // Identificador estable: cambiar entre mapas no vuelve a encuadrar la vista.
+  if (map && preview.url) layers.push({ id: `img-${model.id}`, image: preview.url, bounds: map.preview_bounds, opacity })
   if (!stale && data.grid?.perimeter) layers.push({ id: `ref-${data.grid.id}`, name: 'Perímetro', category: 'outline', isTest: data.grid.is_test_material, data: { type: 'Feature', properties: {}, geometry: data.grid.perimeter } })
   const download = async (item) => setFailure(await downloadObject(item))
   const files = [
-    ...(map ? [{ ...map, label: 'Mapa de probabilidad (GeoTIFF)' }] : []),
+    ...(model.maps || []).map((m) => ({ ...m, label: MAP_NAME[m.kind] })),
     ...(model.model_assets || []).map((a) => ({ ...a, label: ASSET[a.kind] }))
   ]
 
@@ -96,14 +117,18 @@ export default function ModelDetail() {
         </div>
       </section>
 
-      <h2 className="text-lg font-bold">Probabilidad relativa de susceptibilidad</h2>
+      <h2 className="text-lg font-bold">Mapa de susceptibilidad relativa</h2>
+      {!classified && <Notice kind="info" title="Sin clases ni explicación">Este modelo se entrenó antes del módulo 4. Entrena uno nuevo para obtenerlas.</Notice>}
+      {classified && <FilterTabs label="Tipo de mapa" value={view} onChange={setView} tabs={[{ id: 'classes', label: 'Cinco clases' }, { id: 'probability', label: 'Probabilidad continua' }]} />}
       {preview.error && <Notice kind="error">{preview.error}</Notice>}
-      <LayerMap layers={layers} label="Mapa de probabilidad de susceptibilidad" />
+      <LayerMap layers={layers} label="Mapa de susceptibilidad" onPick={classified ? ask : undefined} point={point} />
       {map && <>
         <OpacityControl value={opacity} onChange={setOpacity} />
-        <Legend name="Probabilidad relativa" unit="0 a 1" scale={map.scale} />
+        {map.kind === 'classes' ? <ClassLegend map={map} /> : <Legend name="Probabilidad relativa" unit="0 a 1" scale={map.scale} />}
       </>}
       <Notice kind="info" title="Cómo interpretar">Indica qué zonas se parecen más a los lugares con registros. No dice cuándo habrá una inundación, no es una alerta oficial y no usa precipitación. El agua y lo que está fuera del perímetro aparecen sin color.</Notice>
+      {classified && <PointExplanation point={point} state={explained} onAsk={ask} />}
+      {model.model_shap?.length > 0 && <Importance shap={model.model_shap} variables={variables} />}
 
       <section className="card min-w-0">
         <div className="table-wrapper" role="region" aria-labelledby="tabla-vif" tabIndex={0}>

@@ -8,7 +8,7 @@ Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos rea
 
 | Parte | Estado |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (6 migraciones); registro público desactivado |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (7 migraciones); registro público desactivado |
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
 | API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
@@ -16,6 +16,7 @@ Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos rea
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
 | Módulo 3 | En producción; entrenado en Render en 72 s con las mismas métricas que en local. Resultado: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
+| Módulo 4 | Migración aplicada; falta verificar en producción con un modelo nuevo |
 | Límite urbano municipal oficial | **Pendiente** |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -212,7 +213,8 @@ En el panel, **Variables** → elige las entradas (elevación, imagen Sentinel-2
 1. Importa la capa SCL de Sentinel-2 como **Máscara de agua** (agua = clase 6; también admite una máscara binaria con agua = 1).
 2. En **Modelo**, elige el cálculo de variables, el inventario, la máscara y los cauces. Los parámetros iniciales se fijaron antes de entrenar; no los cambies solo para mejorar las métricas.
 3. **Entrenar modelo** (permiso `layers.process`). Se muestran AUC-ROC y Brier por partición, VIF, mapa de probabilidad relativa y archivos reproducibles.
-4. Si no cumple AUC-ROC ≥ 0,92 y Brier ≤ 0,10 queda como **no aceptado**. Los mapas del modelo todavía no se pueden publicar en el visor.
+4. El entrenamiento genera también las **cinco clases Jenks** y la **explicación SHAP**: importancia de cada variable, efecto según su valor y, tocando el mapa, la explicación de un punto.
+5. Si no cumple AUC-ROC ≥ 0,92 y Brier ≤ 0,10 queda como **no aceptado**. Los mapas del modelo todavía no se pueden publicar en el visor.
 
 ## Verificación
 

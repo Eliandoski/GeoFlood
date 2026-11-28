@@ -176,6 +176,42 @@ Entradas: un cálculo de variables sobre la cuadrícula vigente, el inventario d
 
 Repetida en local con las mismas entradas, dio el mismo conjunto de entrenamiento y las mismas métricas. En Render (Linux, modelo `9df1da49-87c9-487d-b152-a187aa9738e0`, 72 s) las métricas agrupadas coinciden con las locales hasta el cuarto decimal. El modelo discrimina poco y su Brier no mejora al de no usar información. Causas posibles, **sin comprobar**: pocos registros; puntos que marcan el lugar reportado y no la extensión; la mayoría atribuidos a lluvias, que pueden depender del alcantarillado (no está entre las variables); falta de precipitación; zonas sin registro que sí se inundan.
 
+## Clases y explicación (RF-009, RF-010, RIE-UI-002)
+
+Cada entrenamiento genera además el mapa de clases y la explicación. Un modelo anterior no los tiene: se entrena uno nuevo.
+
+### Cinco clases (Jenks)
+
+- Rupturas naturales de Fisher-Jenks sobre la probabilidad de las celdas válidas: la partición en cinco intervalos contiguos que minimiza las desviaciones dentro de cada clase.
+- Con muchas celdas, los cortes se buscan entre los límites de 2 000 intervalos iguales (error posible: 0,05 % del rango). Con pocos valores el resultado es exacto, y así se comprueba contra una búsqueda exhaustiva en las pruebas.
+- Cada clase reúne los valores en (corte anterior, su corte]. Los seis cortes, la superficie por clase y el ajuste (GVF) se guardan con el mapa y en las etiquetas del GeoTIFF (`clases.tif`: 1 a 5, 0 sin dato).
+- Los cortes son propios de cada modelo: «alta» en uno no equivale a «alta» en otro.
+
+### SHAP
+
+- Se usa TreeSHAP tal como lo incorpora LightGBM (`pred_contrib`). **No se usa la librería `shap`**, que la ERS sugiere (RNF-RES-001).
+- Las contribuciones de un árbol dependen solo del lado que toma la celda en cada nodo. Cada combinación (como mucho 64 con árboles de 7 hojas) se calcula una vez y se copia a las celdas que la comparten: mismo resultado que el cálculo directo, unas seis veces más rápido.
+- Cada ejecución comprueba en 500 celdas que coincide con el cálculo directo y que base + contribuciones reproduce la puntuación del modelo; si difiere en más de 0,000001, falla.
+- Unidad: log-odds (puntuación interna). Con 10 modelos se promedian las contribuciones; la probabilidad del mapa promedia probabilidades, cercana pero no idéntica.
+- Se guarda: importancia global (media del valor absoluto), efecto medio por grupos de valores de cada variable y, en `explicacion.tif`, la contribución y el valor de cada variable por celda.
+- Consulta por punto: `POST /v1/models/{id}/explain` (permiso `layers.read`). La API descarga el archivo una vez, comprueba su SHA-256 y lee la celda.
+
+### Resultado con datos reales (ejecución local, 28 de noviembre de 2026)
+
+| Clase | Probabilidad relativa | km² | Del área |
+|---|---|---:|---:|
+| Muy baja | 0,022 a 0,202 | 7,24 | 27,6 % |
+| Baja | 0,202 a 0,372 | 5,11 | 19,5 % |
+| Media | 0,372 a 0,542 | 4,99 | 19,1 % |
+| Alta | 0,542 a 0,715 | 4,95 | 18,9 % |
+| Muy alta | 0,715 a 0,944 | 3,90 | 14,9 % |
+
+GVF 0,962. Importancia: distancia a vías 23,4 %, elevación 21,6 %, densidad vial 13,2 %, SPI 11,5 %, distancia a cauces 10,5 %, NDVI 5,8 %, densidad de drenaje 5,2 %, pendiente 5,0 %, TWI 3,9 %.
+
+En las 167 589 celdas, el cálculo agrupado difiere del directo en menos de 1e-14. El proceso completo tardó 20 s en un equipo local.
+
+**Advertencia de interpretación:** las dos variables viales suman el 36,6 % y estar junto a una vía sube la puntuación. Es compatible con un **sesgo de reporte** (se registran más eventos donde hay gente y acceso) más que con una causa física; no se ha comprobado. El modelo, además, no está aceptado.
+
 ## Versiones nativas
 
 | Componente | En el contenedor |
