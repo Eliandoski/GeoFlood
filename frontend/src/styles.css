@@ -117,3 +117,10 @@
   progress.bar { --duracion: 10s; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* Impresión del reporte: fondo blanco y sin recortar los bordes de las tablas. */
+@media print {
+  html, body, #root { background: #fff; }
+  article table { width: calc(100% - 2px); }
+  article section, article figure, article tr { break-inside: avoid-page; }
+}

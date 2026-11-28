@@ -36,8 +36,9 @@ begin
   values (v_run, v_grid, '{}', 'succeeded', admin, now(), '{"target": {"met": true}}') returning id into v_other;
   insert into public.models (variables_run_id, grid_id, parameters, status, requested_by, finished_at, summary)
   values (v_run, v_grid, '{}', 'succeeded', admin, now(), '{"target": {"met": false}}') returning id into v_bad;
-  if (select count(distinct number) from public.models where id in (v_good, v_other, v_bad)) <> 3 then
-    raise exception 'FALLO: cada modelo necesita su número';
+  if (select max(number) - min(number) from public.models where id in (v_good, v_other, v_bad)) <> 2
+     or (select max(number) from public.models) <> (select count(*) from public.models) then
+    raise exception 'FALLO: los números de modelo deben ser consecutivos';
   end if;
   foreach v_id in array array[v_good, v_other, v_bad] loop
     insert into public.model_inputs (model_id, layer_version_id, role) values (v_id, v_inventory, 'flood_inventory');

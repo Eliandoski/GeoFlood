@@ -250,8 +250,7 @@ def restore_sql(tables: dict) -> str:
     sequences = """
 select setval(pg_get_serial_sequence('public.audit_log', 'id'), greatest((select max(id) from public.audit_log), 1));
 select setval(pg_get_serial_sequence('public.layer_features', 'id'), greatest((select max(id) from public.layer_features), 1));
-select setval(pg_get_serial_sequence('public.model_metrics', 'id'), greatest((select max(id) from public.model_metrics), 1));
-select setval('public.models_number_seq', greatest((select max(number) from public.models), 1));"""
+select setval(pg_get_serial_sequence('public.model_metrics', 'id'), greatest((select max(id) from public.model_metrics), 1));"""
     return f"""-- Restauración en un proyecto NUEVO con las migraciones aplicadas.
 begin;
 do $$ begin
