@@ -12,7 +12,7 @@ from rasterio.warp import transform
 from test_modeling import SPEC, model_context
 
 from app.errors import ApiError
-from app.explanations import ExplanationStore
+from app.explanations import ModelFiles
 from app.geo import explain
 from app.geo.classify import CLASSES, class_table, classify, jenks_breaks
 from app.geo.common import ValidationFailure, sha256_file
@@ -183,7 +183,7 @@ def explainer(gateway, result, tmp_path):
         return result["variables"]
 
     gateway.select = select
-    return ExplanationStore(gateway, tmp_path / "cache")
+    return ModelFiles(gateway, tmp_path / "cache")
 
 
 def centre(row, column):
@@ -260,7 +260,7 @@ def test_explain_endpoint_requires_a_reader(settings, gateway):
     gateway.access = {ANALYST: {"permissions": []}, VIEWER: {"permissions": ["layers.read"]}}
     app = create_app(settings, gateway, TokenVerifier(settings.base_url, Keys()), Runner())
     asked = []
-    app.state.explanations.explain = lambda *args: asked.append(args) or {"class": 1}
+    app.state.model_files.explain = lambda *args: asked.append(args) or {"class": 1}
     client = TestClient(app)
     url = f"/v1/models/{uuid.uuid4()}/explain"
     point = {"longitude": -79.65, "latitude": 0.96}

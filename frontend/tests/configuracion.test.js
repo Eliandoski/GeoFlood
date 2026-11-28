@@ -56,3 +56,17 @@ test('la leyenda y los códigos de variables coinciden con el servidor', async (
   assert.equal(legendTicks({ low: -0.5, high: 0.5, clipped_below: true })[0], `≤ ${(-0.5).toLocaleString('es-EC')}`)
   assert.deepEqual(legendTicks({ low: 0, high: 1200, clipped_above: true }), ['0', '600', '≥ 1.200'].map((t) => t.replace('1.200', (1200).toLocaleString('es-EC'))))
 })
+
+test('el filtro por clase oculta solo los colores apagados', async () => {
+  const { hideClasses } = await import('../src/lib/classImage.js')
+  const colors = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96']
+  // Cinco píxeles, uno por clase, y uno transparente fuera del área.
+  const pixels = new Uint8ClampedArray([...colors.flatMap((c) => [...[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), 255]), 0, 0, 0, 0])
+  hideClasses(pixels, colors, new Set([2, 5]))
+  assert.deepEqual([...Array(6).keys()].map((i) => pixels[4 * i + 3]), [255, 0, 255, 255, 0, 0])
+})
+
+test('los colores de las clases coinciden con los del servidor', () => {
+  const server = readFileSync(join(root, '..', 'backend', 'app', 'geo', 'variables.py'), 'utf8')
+  assert.match(server, /CLASS_HEX = \["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"\]/)
+})

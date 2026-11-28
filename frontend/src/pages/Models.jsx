@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Brain, ChevronRight } from 'lucide-react'
-import { Empty, Field, ListSkeleton, Notice, PageHeader, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
+import { Empty, Field, ListSkeleton, Notice, PageHeader, PublishedBadge, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
 import { trainModel, wakeApi } from '../lib/api'
 import { fmtDate, fmtNumber } from '../lib/labels'
 import { MODEL_DEFAULTS, MODEL_PARAMETERS, MODEL_STATUS, verdict } from '../lib/models'
@@ -18,7 +18,7 @@ const LAYERS = [
 async function fetchPage() {
   const [models, runs, versions, grid] = await Promise.all([
     unwrap(supabase.from('models')
-      .select('id, status, is_test_material, summary, created_at, variables_run_id')
+      .select('id, number, status, is_test_material, summary, created_at, published_at, variables_run_id')
       .order('created_at', { ascending: false }).limit(50), 'No se pudieron leer los modelos.'),
     unwrap(supabase.from('analysis_runs')
       .select('id, is_test_material, grid_id, created_at, parameters, run_variables(code)')
@@ -104,11 +104,12 @@ export default function Models() {
         return <li key={model.id}>
           <Link to={`/tecnico/modelos/${model.id}`} className="panel flex items-center gap-3 p-4 transition-colors hover:border-plano/60">
             <div className="min-w-0 flex-1">
-              <p className="num font-bold">{fmtDate(model.created_at)}</p>
+              <p className="font-bold">Modelo {model.number} <span className="num font-normal text-muted">· {fmtDate(model.created_at)}</span></p>
               {model.status === 'succeeded' && <p className="num text-sm text-muted">AUC-ROC {fmtNumber(model.summary.auc?.mean, 3)} · Brier {fmtNumber(model.summary.brier?.mean, 3)}</p>}
               <p className="mt-2 flex flex-wrap gap-1.5">
                 <span className={`badge ${MODEL_STATUS[model.status].tone}`} data-model-status={model.status}>{isRunning(model) && <span className="spinner" aria-hidden="true" />}{MODEL_STATUS[model.status].label}</span>
                 {result && <span className={`badge ${result.tone}`}>{result.label}</span>}
+                {model.published_at && <PublishedBadge />}
                 {model.is_test_material && <TestBadge />}
               </p>
             </div>

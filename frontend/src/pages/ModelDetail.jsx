@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Download } from 'lucide-react'
+import { Download, FileText } from 'lucide-react'
+import { ClassFilter, useClassFilter } from '../components/ClassFilter'
 import { ClassLegend, Importance, PointExplanation } from '../components/Explanation'
 import LayerMap from '../components/LayerMap'
 import { Legend, OpacityControl, downloadObject, usePreview } from '../components/preview'
 import { Empty, FilterTabs, ListSkeleton, Notice, PageHeader, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
-import { explainCell, wakeApi } from '../lib/api'
+import { classesGeoJson, explainCell, wakeApi } from '../lib/api'
 import { fmtBytes, fmtDate, fmtNumber } from '../lib/labels'
 import { INPUT_ROLE, MODEL_PARAMETERS, MODEL_STATUS, verdict } from '../lib/models'
 import { VARIABLE_ORDER, isRunning } from '../lib/variables'
 import { supabase, unwrap } from '../lib/supabase'
+import { saveFile } from '../lib/download'
+import PublishPanel from '../components/PublishPanel'
 
 async function fetchModel(id) {
   const model = await unwrap(supabase.from('models')
@@ -46,6 +49,17 @@ export default function ModelDetail() {
   const classified = model?.maps?.find((m) => m.kind === 'classes')
   const map = (view === 'classes' && classified) || model?.maps?.find((m) => m.kind === 'probability')
   const preview = usePreview(map)
+  const filter = useClassFilter(map?.kind === 'classes' ? preview.url : null, map?.scale?.colors)
+  const [exporting, setExporting] = useState(false)
+
+  const exportGeoJson = async () => {
+    setExporting(true); setFailure('')
+    try {
+      const data = await classesGeoJson(id)
+      saveFile(`geoflood_modelo_${data.metadata.modelo_numero}_clases.geojson`, JSON.stringify(data), 'application/geo+json')
+    } catch (e) { setFailure(e.message) }
+    setExporting(false)
+  }
 
   // Solo se muestra la respuesta del último punto pedido.
   const ask = async (next) => {
@@ -72,7 +86,8 @@ export default function ModelDetail() {
   const variables = [...(model.model_variables || [])].sort((a, b) => VARIABLE_ORDER.indexOf(a.code) - VARIABLE_ORDER.indexOf(b.code))
   const layers = []
   // Identificador estable: cambiar entre mapas no vuelve a encuadrar la vista.
-  if (map && preview.url) layers.push({ id: `img-${model.id}`, image: preview.url, bounds: map.preview_bounds, opacity })
+  const image = map?.kind === 'classes' ? filter.image : preview.url
+  if (map && image) layers.push({ id: `img-${model.id}`, image, bounds: map.preview_bounds, opacity })
   if (!stale && data.grid?.perimeter) layers.push({ id: `ref-${data.grid.id}`, name: 'Perímetro', category: 'outline', isTest: data.grid.is_test_material, data: { type: 'Feature', properties: {}, geometry: data.grid.perimeter } })
   const download = async (item) => setFailure(await downloadObject(item))
   const files = [
@@ -81,7 +96,7 @@ export default function ModelDetail() {
   ]
 
   return <div className="space-y-4">
-    <PageHeader title="Modelo de susceptibilidad" subtitle={fmtDate(model.created_at)} back={back} actions={<RefreshButton onClick={() => load()} loading={loading} />} />
+    <PageHeader title={`Modelo ${model.number} de susceptibilidad`} subtitle={fmtDate(model.created_at)} back={back} actions={<RefreshButton onClick={() => load()} loading={loading} />} />
     <p className="-mt-3 flex flex-wrap gap-2" aria-live="polite">
       <span className={`badge ${MODEL_STATUS[model.status].tone}`} data-model-status={model.status}>{isRunning(model) && <span className="spinner" aria-hidden="true" />}{MODEL_STATUS[model.status].label}</span>
       {result && <span className={`badge ${result.tone}`}>{result.label}</span>}
@@ -124,7 +139,7 @@ export default function ModelDetail() {
       <LayerMap layers={layers} label="Mapa de susceptibilidad" onPick={classified ? ask : undefined} point={point} />
       {map && <>
         <OpacityControl value={opacity} onChange={setOpacity} />
-        {map.kind === 'classes' ? <ClassLegend map={map} /> : <Legend name="Probabilidad relativa" unit="0 a 1" scale={map.scale} />}
+        {map.kind === 'classes' ? <><ClassFilter classes={map.classes} colors={map.scale.colors} filter={filter} /><ClassLegend map={map} /></> : <Legend name="Probabilidad relativa" unit="0 a 1" scale={map.scale} />}
       </>}
       <Notice kind="info" title="Cómo interpretar">Indica qué zonas se parecen más a los lugares con registros. No dice cuándo habrá una inundación, no es una alerta oficial y no usa precipitación. El agua y lo que está fuera del perímetro aparecen sin color.</Notice>
       {classified && <PointExplanation point={point} state={explained} onAsk={ask} />}
@@ -144,6 +159,15 @@ export default function ModelDetail() {
           </table>
         </div>
       </section>
+
+      {classified && <section className="card min-w-0 space-y-3">
+        <h2 className="text-lg font-bold">Exportar y publicar</h2>
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn-secondary" to={`/tecnico/modelos/${model.id}/reporte`}><FileText size={18} aria-hidden="true" />Ver reporte</Link>
+          <button type="button" className="btn-secondary" onClick={exportGeoJson} disabled={exporting}>{exporting ? <span className="spinner" aria-hidden="true" /> : <Download size={18} aria-hidden="true" />}Descargar clases en GeoJSON</button>
+        </div>
+        <PublishPanel model={model} onChange={() => load(true)} />
+      </section>}
 
       <section className="card min-w-0">
         <h2 className="mb-3 text-lg font-bold">Archivos</h2>

@@ -16,18 +16,20 @@ KEPT_FILES = 3  # modelos cuya explicación se conserva en disco
 NO_RESULT = "En ese punto no hay resultado: está fuera del perímetro o sobre agua."
 
 
-class ExplanationStore:
+class ModelFiles:
+    """Archivos de resultados de un modelo, descargados una vez y verificados."""
+
     def __init__(self, gateway, directory: Path | None = None):
         self.gateway = gateway
         self.directory = directory or Path(tempfile.gettempdir()) / "geoflood-explicaciones"
         self._lock = threading.Lock()
         self._verified: set[str] = set()
 
-    def _file(self, model_id: str, asset: dict) -> Path:
+    def fetch(self, name: str, asset: dict) -> Path:
         """Descarga el archivo una vez, comprueba su SHA-256 y lo reutiliza."""
         from .geo.common import sha256_file
 
-        destination = self.directory / f"{model_id}.tif"
+        destination = self.directory / f"{name}.tif"
         with self._lock:
             if asset["sha256"] in self._verified and destination.exists():
                 return destination
@@ -36,13 +38,40 @@ class ExplanationStore:
             self.gateway.download(asset["bucket"], asset["object_path"], partial, MAX_BYTES)
             if sha256_file(partial) != asset["sha256"]:
                 partial.unlink(missing_ok=True)
-                raise ApiError(502, "integrity", "El archivo de la explicación no coincide con el registrado.")
+                raise ApiError(502, "integrity", "El archivo no coincide con el registrado (SHA-256).")
             os.replace(partial, destination)
             self._verified.add(asset["sha256"])
             stored = sorted(self.directory.glob("*.tif"), key=lambda p: p.stat().st_mtime, reverse=True)
             for old in [p for p in stored if p != destination][KEPT_FILES - 1 :]:
                 old.unlink(missing_ok=True)
         return destination
+
+    def classes_geojson(self, model_id: str) -> dict:
+        """Mapa de clases del modelo como GeoJSON, con los datos necesarios para citarlo."""
+        from .geo.export import classes_geojson
+
+        models = self.gateway.select(
+            "models", {"id": f"eq.{model_id}", "status": "eq.succeeded", "select": "number,finished_at,summary"}
+        )
+        maps = self.gateway.select(
+            "maps", {"model_id": f"eq.{model_id}", "kind": "eq.classes", "select": "bucket,object_path,sha256,breaks"}
+        )
+        if not models or not maps:
+            raise ApiError(404, "not_found", "Este modelo no tiene mapa de clases.")
+        model = models[0]
+        accepted = bool(model["summary"].get("target", {}).get("met"))
+        metadata = {
+            "sistema": "GeoFlood-AI",
+            "modelo_numero": model["number"],
+            "modelo_id": model_id,
+            "generado": model["finished_at"],
+            "modelo_aceptado": accepted,
+            "auc_roc": model["summary"].get("auc", {}).get("mean"),
+            "brier": model["summary"].get("brier", {}).get("mean"),
+            "aviso": "Susceptibilidad relativa a inundaciones; no indica cuándo ocurrirá un evento ni es una alerta."
+            + ("" if accepted else " MODELO NO ACEPTADO: solo para revisión técnica."),
+        }
+        return classes_geojson(self.fetch(f"{model_id}-clases", maps[0]), maps[0]["breaks"], metadata)
 
     def explain(self, model_id: str, longitude: float, latitude: float) -> dict:
         import rasterio
@@ -65,7 +94,7 @@ class ExplanationStore:
                 "model_variables", {"model_id": f"eq.{model_id}", "select": "code,name,unit"}
             )
         }
-        with rasterio.open(self._file(model_id, assets[0]), driver="GTiff") as dataset:
+        with rasterio.open(self.fetch(model_id, assets[0]), driver="GTiff") as dataset:
             xs, ys = transform("EPSG:4326", dataset.crs, [longitude], [latitude])
             column, row = ~dataset.transform * (xs[0], ys[0])
             if not (0 <= column < dataset.width and 0 <= row < dataset.height):

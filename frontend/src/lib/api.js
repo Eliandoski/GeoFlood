@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, body) {
+async function request(path, body, method = 'POST') {
   if (!API_URL) throw new ApiError('El servicio de procesamiento todavía no está configurado (VITE_API_URL).', 'api_not_configured')
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
@@ -17,7 +17,7 @@ async function request(path, body) {
   let response
   try {
     response = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
+      method,
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined
     })
@@ -36,6 +36,8 @@ export const wakeApi = () => (API_URL ? fetch(`${API_URL}/health`).then(() => {}
 
 export const computeVariables = (body) => request('/v1/variables', body)
 export const trainModel = (body) => request('/v1/models', body)
+export const classesGeoJson = (modelId) => request(`/v1/models/${modelId}/geojson`, undefined, 'GET')
+export const setModelPublished = (modelId, published) => request(`/v1/models/${modelId}/${published ? 'publish' : 'unpublish'}`)
 export const explainCell = (modelId, point) => request(`/v1/models/${modelId}/explain`, point)
 export const createImport = (body) => request('/v1/imports', body)
 export const processImport = (versionId, objectPath) => request(`/v1/imports/${versionId}/process`, { object_path: objectPath })

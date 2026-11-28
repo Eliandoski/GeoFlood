@@ -13,7 +13,7 @@ from . import __version__
 from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
 from .errors import ApiError
-from .explanations import ExplanationStore
+from .explanations import ModelFiles
 from .jobs import build_runner
 from .schemas import (
     ExplainRequest,
@@ -50,7 +50,7 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
     app.state.gateway = gateway or SupabaseGateway(settings)
     app.state.verifier = verifier or TokenVerifier(settings.base_url)
     app.state.runner = runner or build_runner(settings, app.state.gateway)
-    app.state.explanations = ExplanationStore(app.state.gateway)
+    app.state.model_files = ModelFiles(app.state.gateway)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
@@ -210,7 +210,21 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
     @app.post("/v1/models/{model_id}/explain")
     def explain_cell(model_id: UUID, body: ExplainRequest, _: Principal = Depends(require("layers.read"))):
-        return app.state.explanations.explain(str(model_id), body.longitude, body.latitude)
+        return app.state.model_files.explain(str(model_id), body.longitude, body.latitude)
+
+    @app.get("/v1/models/{model_id}/geojson")
+    def export_classes(model_id: UUID, _: Principal = Depends(require("layers.read"))):
+        return app.state.model_files.classes_geojson(str(model_id))
+
+    @app.post("/v1/models/{model_id}/publish")
+    def publish_model(model_id: UUID, principal: Principal = Depends(require("layers.publish"))):
+        app.state.gateway.rpc("publish_model", {"p_actor": principal.user_id, "p_model": str(model_id)})
+        return {"model_id": str(model_id), "published": True}
+
+    @app.post("/v1/models/{model_id}/unpublish")
+    def unpublish_model(model_id: UUID, principal: Principal = Depends(require("layers.publish"))):
+        app.state.gateway.rpc("unpublish_model", {"p_actor": principal.user_id, "p_model": str(model_id)})
+        return {"model_id": str(model_id), "published": False}
 
     return app
 

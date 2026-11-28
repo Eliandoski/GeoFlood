@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layers, LogIn } from 'lucide-react'
+import { ClassFilter, useClassFilter } from '../components/ClassFilter'
 import LayerMap from '../components/LayerMap'
+import { OpacityControl, usePreview } from '../components/preview'
 import { Brand } from '../components/Shell'
 import { Empty, ListSkeleton, Notice, RefreshButton, useLoad } from '../components/ui'
-import { CATEGORIES, fmtDay } from '../lib/labels'
+import { CATEGORIES, fmtDate, fmtDay, fmtNumber } from '../lib/labels'
 import { LAYER_STYLE } from '../lib/tiles'
 import { fetchGeometry, supabase, unwrap } from '../lib/supabase'
 import { useAuth } from '../state/AuthContext'
@@ -17,6 +19,11 @@ export default function PublicViewer() {
   const [hidden, setHidden] = useState(() => new Set())
   const [geometries, setGeometries] = useState({})
   const [geometryError, setGeometryError] = useState('')
+  const published = useLoad(() => unwrap(supabase.rpc('published_map'), 'No se pudo cargar el mapa publicado.'), [])
+  const map = published.data
+  const preview = usePreview(map)
+  const filter = useClassFilter(preview.url, map?.colors)
+  const [opacity, setOpacity] = useState(0.7)
 
   useEffect(() => {
     let alive = true
@@ -29,9 +36,13 @@ export default function PublicViewer() {
     return () => { alive = false }
   }, [layers, hidden]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const visible = (layers || [])
+  const vectors = (layers || [])
     .filter((l) => !hidden.has(l.version_id) && geometries[l.version_id])
     .map((l) => ({ id: l.version_id, name: l.layer_name, category: l.category, data: geometries[l.version_id] }))
+  const visible = [
+    ...(map && filter.image ? [{ id: `map-${map.model_id}`, image: filter.image, bounds: map.preview_bounds, opacity }] : []),
+    ...vectors
+  ]
   const toggle = (id) => setHidden((current) => { const next = new Set(current); next.has(id) ? next.delete(id) : next.add(id); return next })
 
   return <div className="min-h-[100dvh]">
@@ -43,15 +54,26 @@ export default function PublicViewer() {
     </header>
 
     <main className="rise mx-auto max-w-6xl px-4 pb-10 pt-5">
-      <h1 className="text-[28px] font-extrabold sm:text-[34px]">Capas geográficas de Esmeraldas</h1>
-      <p className="mt-1 max-w-2xl text-muted">Información publicada para estudiar la susceptibilidad a inundaciones en la zona urbana.</p>
+      <h1 className="text-[28px] font-extrabold sm:text-[34px]">{map ? 'Susceptibilidad a inundaciones en Esmeraldas' : 'Capas geográficas de Esmeraldas'}</h1>
+      <p className="mt-1 max-w-2xl text-muted">{map ? <>Modelo {map.number} · generado el <span className="num">{fmtDate(map.generated_at)}</span></> : 'Información publicada para estudiar la susceptibilidad a inundaciones en la zona urbana.'}</p>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-3">
           <LayerMap layers={visible} className="map lg:!h-[620px]" label="Mapa público de capas publicadas" />
+          {published.error && <Notice kind="error">{published.error}</Notice>}
+          {preview.error && <Notice kind="error">{preview.error}</Notice>}
+          {map && <>
+            <OpacityControl value={opacity} onChange={setOpacity} />
+            <ClassFilter classes={map.classes} colors={map.colors} filter={filter} />
+            <details className="card min-w-0 text-sm">
+              <summary className="cursor-pointer font-bold">Cómo se obtuvo este mapa y sus fuentes</summary>
+              <p className="mt-2">Modelo estadístico evaluado en zonas separadas (AUC-ROC <span className="num">{fmtNumber(map.auc, 3)}</span>, Brier <span className="num">{fmtNumber(map.brier, 3)}</span>). No usa precipitación. Las clases comparan zonas entre sí: no son la probabilidad real de que se inunden.</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">{map.sources.map((s) => <li key={`${s.layer}-${s.source_date}`} className="break-words">{s.layer}: {s.source}{s.organization ? `, ${s.organization}` : ''} ({fmtDay(s.source_date)}). {s.license_terms}</li>)}</ul>
+            </details>
+          </>}
         </div>
         <section aria-labelledby="titulo-capas" className="min-w-0 space-y-3">
-          <div className="flex items-center justify-between gap-2"><h2 id="titulo-capas" className="text-lg font-bold">Capas publicadas</h2><RefreshButton onClick={() => { setGeometries({}); load() }} loading={loading} /></div>
+          <div className="flex items-center justify-between gap-2"><h2 id="titulo-capas" className="text-lg font-bold">Capas publicadas</h2><RefreshButton onClick={() => { setGeometries({}); load(); published.load() }} loading={loading} /></div>
           {error && <Notice kind="error">{error}</Notice>}
           {geometryError && <Notice kind="error">{geometryError}</Notice>}
           {loading && !layers && <ListSkeleton rows={2} />}
@@ -74,7 +96,7 @@ export default function PublicViewer() {
               </details>
             </li>)}
           </ul>
-          <Notice kind="info" title="Cómo leer este visor">Todavía no se publican mapas de susceptibilidad. Cuando existan, indicarán la propensión de una zona a inundarse, no cuándo ocurrirá un evento. Este visor no emite alertas: ante una emergencia llama al ECU 911.</Notice>
+          <Notice kind="info" title="Cómo leer este visor">{map ? 'El mapa indica la propensión relativa de cada zona a inundarse, no cuándo ocurrirá un evento. Que una zona tenga una clase baja no garantiza que no se inunde.' : 'Todavía no hay un mapa de susceptibilidad publicado: solo se publica un modelo que cumpla la calidad exigida.'} Este visor no emite alertas: ante una emergencia llama al ECU 911.</Notice>
         </section>
       </div>
     </main>
