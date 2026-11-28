@@ -20,7 +20,7 @@ Plataforma web y móvil para generar y publicar mapas de **susceptibilidad a inu
 |---|---|---|
 | 1. Datos geoespaciales | Ingesta, validación, normalización, versiones | **En producción** |
 | 2. Variables | TWI, SPI, NDVI, NDBI, distancias, densidades, elevación, pendiente | **En producción**; falta contrastar con QGIS o SAGA |
-| 3. Análisis predictivo | VIF, LightGBM con 5 bloques espaciales, inferencia | **Implementado**, por verificar en producción; no alcanza la meta |
+| 3. Análisis predictivo | VIF, LightGBM con 5 bloques espaciales, inferencia | **En producción**; no alcanza la meta |
 | 4. Mapas y explicación | Probabilidad continua, 5 clases Jenks, SHAP | Pendiente |
 | 5. Visor y exportación | Publicar mapas, filtros, reportes, GeoTIFF/GeoJSON | Parcial: solo capas vectoriales |
 | Transversal | Acceso, roles, auditoría, cuentas | Parcial |
@@ -39,6 +39,7 @@ Restricciones de la persona usuaria y prácticas acordadas:
 - Eliminar las cuentas temporales y borrar únicamente datos de prueba propios. No alterar las capas reales.
 - El CLI de Supabase también ve el proyecto **COMUNITY360**: no tocarlo.
 - Commit y push solo si se piden (normalmente los hace la persona usuaria).
+- Los commits no llevan líneas de coautoría ni mencionan asistentes de IA.
 - No enviar nombres, correos ni datos del proyecto a servicios externos; usar un identificador genérico en las descargas.
 - El **DEM** no se sube a GitHub ni se comparte fuera del equipo (ver sección 7).
 
@@ -99,7 +100,7 @@ Perímetro censal INEC, vías y cauces de OpenStreetMap, inventario de inundacio
 | `backend/app/geo/` | `common`, `grid`, `raster`, `vector`, `terrain`, `spectral`, `variables` |
 | `backend/tests/` | Pruebas; `conftest.py` tiene una pasarela simulada |
 | `frontend/src/` | `pages/`, `components/`, `lib/`, `state/AuthContext.jsx`; `vercel.json` fija la CSP |
-| `supabase/migrations/` | `…260001` acceso, `…260002` datos, `…270001` GeoJSON paginado, `…270002` y `…270003` variables (**las 5 aplicadas:** no editarlas); `…280001` modelos (**aplicada** el 28-11-2026) |
+| `supabase/migrations/` (6) | `…260001` acceso, `…260002` datos, `…270001` GeoJSON paginado, `…270002` y `…270003` variables (**las 5 aplicadas:** no editarlas); `…280001` modelos (**aplicada** el 28-11-2026) |
 | `supabase/tests/` | Pruebas SQL que se revierten solas |
 | `scripts/datos/` | Descarga del área INEC, OpenStreetMap e inventario |
 | `scripts/verify/` | Extremo a extremo (`e2e.mjs`, `serve.mjs`, `check_outputs.py`, `visor.mjs`) |
@@ -116,7 +117,8 @@ Stack: Python 3.12, FastAPI, Rasterio, pyogrio, pyproj, Shapely, GeoPandas, NumP
 | Pruebas del backend | 129, cobertura 92 % (incluye el módulo 3) |
 | Pruebas del frontend | 6 |
 | Extremo a extremo en navegador (API y worker locales, Supabase real) | 22 de 22 (módulos 1 y 2; aún no cubre el 3) |
-| Reglas SQL (acceso, rendimiento, variables) | Pasan |
+| Reglas SQL (acceso, rendimiento, variables, modelos) | Pasan |
+| Modelo en Render | 72 s, mismas métricas que en local |
 | Variables en Render | 10 en 127 s sobre 195 824 celdas, mismas medianas que en local |
 | TWI contra cauces OSM | 92 % del 2 % más alto a menos de 50 m (23 % al azar) |
 | NDVI | Mediana −0,47 en polígonos de río y 0,36 fuera |
@@ -132,7 +134,7 @@ Stack: Python 3.12, FastAPI, Rasterio, pyogrio, pyproj, Shapely, GeoPandas, NumP
 
 ## 7. Estado de la base y de los datos
 
-12 versiones de capa, ninguna publicada (el visor público está vacío). La última comprobación halló 61 archivos registrados para 61 objetos y ningún trabajo pendiente.
+13 versiones de capa, ninguna publicada (el visor público está vacío). La última comprobación (28-11-2026) halló 67 archivos registrados para 67 objetos y ningún trabajo pendiente.
 
 | Capa | Estado | Nota |
 |---|---|---|
@@ -142,6 +144,7 @@ Stack: Python 3.12, FastAPI, Rasterio, pyogrio, pyproj, Shapely, GeoPandas, NumP
 | Inundaciones registradas SGR v1 | válida | 123 puntos |
 | DEM ALOS PALSAR 12,5 m v1 | válida, normalizada | cobertura 100 % |
 | Sentinel-2 L2A 2026-05-03 v1 | válida, normalizada | cobertura 99,87 % |
+| Agua Sentinel-2 SCL 2026-05-03 v1 | válida | máscara de agua para el modelo |
 | Perímetro de prueba v1 | válida, de prueba | sintético |
 | Perímetro urbano de Esmeraldas v1 | válida, de prueba | trazo a mano, 50 km² |
 | Perímetro urbano de Esmeraldas v2 | válida | área INEC con la fuente mal registrada: **no publicar** |
@@ -156,6 +159,8 @@ Cálculos (`analysis_runs`):
 | `d61516e4-1901-4f22-bead-cb340f50bef6` | **Las 10 variables**, R = 500 m, hidrología 30 m. Base para el módulo 3 |
 | `f4f13309-fa16-4424-b123-f70a066764b4` | Solo vectoriales, R = 250 m |
 | `b44535fa-af17-4ebe-a7b5-ec6539b3d115` | Solo vectoriales, R = 500 m |
+
+Modelo (`models`): `9df1da49-87c9-487d-b152-a187aa9738e0`, entrenado en Render con el cálculo `d61516e4`; **no aceptado**. Copia local en `datos/modelo_2026-11-28/`.
 
 Medianas del cálculo completo: elevación 32,2 m · pendiente 2,65° · TWI 8,10 · SPI 16,7 · NDVI 0,279 · NDBI −0,005 · distancia a cauces 238 m · a vías 22 m · drenaje 0,66 km/km² · vial 14,8 km/km². Avisos: 10,2 % de celdas con la cuenca en el borde del DEM (TWI y SPI quizá subestimados); 6,5 % (distancia) y 5,9 % (densidad) afectadas por el borde de los datos de cauces.
 
@@ -195,13 +200,12 @@ Hecho: `geo/modeling.py`, `training.py`, `POST /v1/models`, migración `20261128
 
 **Resultado:** AUC-ROC 0,652 y Brier 0,256 (referencia 0,25). **No cumple RNF-CAL-002** y el sistema lo marca como no aceptado.
 
-Falta, en este orden y con autorización:
+Desplegado el 28-11-2026 (commit `03a776b`): migración aplicada, máscara de agua importada y modelo entrenado en Render.
 
-1. Hecho: migración ensayada, aplicada y probada con `reglas_modelos.sql`.
-2. Comprobar que CI construye la imagen y que Render y Vercel se actualizan.
-3. Importar `SCL.tif` como máscara de agua.
-4. Entrenar en Render, medir tiempo y comparar con las métricas locales.
-5. Ampliar `e2e.mjs` con un inventario y una máscara sintéticos.
+Falta:
+
+1. Ampliar `e2e.mjs` con un inventario y una máscara sintéticos.
+2. Revisar la pantalla del modelo con una cuenta real en producción.
 
 Para mejorar el modelo (decisión del equipo): más y mejores registros de la SGR, revisión de los puntos con quien conozca los barrios, datos de drenaje urbano y precipitación.
 

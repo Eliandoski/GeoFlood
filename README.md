@@ -1,6 +1,6 @@
 # GeoFlood-AI
 
-Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). El **módulo 3: análisis predictivo** (VIF, LightGBM con cinco particiones espaciales e inferencia) está implementado; falta verificar el entrenamiento en producción.
+Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). El **módulo 3: análisis predictivo** (VIF, LightGBM con cinco particiones espaciales e inferencia) está en producción.
 
 Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos reales no alcanza la meta de la ERS. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
@@ -15,7 +15,7 @@ Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos rea
 | Flujo navegador → API → worker → PostGIS → mapa | **Verificado en producción** (Vercel, Render y Supabase) con el perímetro sintético: 11 s de espera y 4,4 s de proceso con el servicio ya activo. La batería completa de 21 verificaciones se ejecutó en local, antes de la cola de trabajos |
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
-| Módulo 3 | Migración aplicada; falta verificar el entrenamiento en Render. Primer resultado local: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
+| Módulo 3 | En producción; entrenado en Render en 72 s con las mismas métricas que en local. Resultado: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
 | Límite urbano municipal oficial | **Pendiente** |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -239,7 +239,7 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados (27 de noviembre de 2026): 113 pruebas del backend (91 % de cobertura), 6 del frontend, reglas SQL de acceso, rendimiento y variables, y 22 de 22 verificaciones desde el navegador (Microsoft Edge), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
+Resultados: 129 pruebas del backend (92 % de cobertura) y 6 del frontend (28 de noviembre de 2026); reglas SQL de acceso, rendimiento, variables y modelos; 22 de 22 verificaciones desde el navegador (27 de noviembre, módulos 1 y 2; aún no cubren el 3), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
 
 ## Límites conocidos
 

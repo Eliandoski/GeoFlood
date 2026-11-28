@@ -4,7 +4,7 @@ Fecha de verificación: 28 de noviembre de 2026. Base: ERS ISO/IEC/IEEE 29148:20
 
 **Estado:** *Implementado* = código y verificación ejecutada. *Parcial* = cubre una parte. *Sin verificar* = configurado, falta probarlo en la nube.
 
-En producción (Vercel, Render y Supabase) funcionan los módulos 1 y 2, incluidos el DEM y Sentinel-2 reales. El **módulo 3** tiene la migración aplicada y falta verificarlo en producción.
+En producción (Vercel, Render y Supabase) funcionan los módulos 1 y 2, incluidos el DEM y Sentinel-2 reales. El **módulo 3** se ejecutó en producción con datos reales.
 
 Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supabase (transacción revertida) · **E** extremo a extremo en navegador, con API y worker locales contra Supabase real.
 
@@ -17,10 +17,10 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RF-003 Normalización a 12,5 m | `geo/grid.py`, `geo/raster.py` | U, E, `check_outputs.py` sobre archivos de Storage | Implementado |
 | RF-004 Versionado y metadatos | migración `…0002` | U, S, E | Implementado |
 | RF-005 Variables derivadas | `geo/terrain.py`, `geo/spectral.py`, `geo/variables.py` | U, S, E, contrastes con datos reales | Implementado: TWI, SPI, NDVI, NDBI, distancias y densidades, además de elevación y pendiente. Falta comparar con QGIS o SAGA |
-| RF-006 Multicolinealidad | `geo/modeling.py`, tabla `model_variables` | U, ejecución local con datos reales | Implementado; falta verificar en producción |
-| RF-007 Entrenamiento espacial | `geo/modeling.py`, `training.py` | U (incluida la ausencia de fuga), ejecución local | Implementado; falta verificar en producción |
-| RF-008 Inferencia | `geo/modeling.py`, tabla `maps` | U, ejecución local | Implementado; falta verificar en producción |
-| RNF-CAL-003 Cinco particiones sin fuga | `geo/modeling.py` | U, ejecución local | Implementado; falta verificar en producción |
+| RF-006 Multicolinealidad | `geo/modeling.py`, tabla `model_variables` | U, ejecución local con datos reales | Implementado; ejecutado en producción |
+| RF-007 Entrenamiento espacial | `geo/modeling.py`, `training.py` | U (incluida la ausencia de fuga), ejecución local | Implementado; ejecutado en producción |
+| RF-008 Inferencia | `geo/modeling.py`, tabla `maps` | U, ejecución local | Implementado; ejecutado en producción |
+| RNF-CAL-003 Cinco particiones sin fuga | `geo/modeling.py` | U, ejecución local | Implementado; ejecutado en producción |
 | RF-013 Autorización por roles | migraciones, `app/auth.py` | U, S, E (positivos y negativos) | Implementado |
 | RIE-UI-003 Errores sin resultados incompletos | cierre transaccional `complete_ingest` | U, E | Implementado |
 | RIE-UI-004 Adaptación móvil | `frontend/` | E a 390 px, sin desplazamiento horizontal | Implementado |
@@ -48,8 +48,8 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RNF-USA-002 Interpretación | Aviso en el visor sobre susceptibilidad y alertas; se completará con los mapas |
 | RNF-REN-001 Consulta < 1,5 s | Una página de geometrías tarda decenas de milisegundos en la base con 20 000 líneas; falta medir de extremo a extremo con la carga acordada |
 | RNF-CAL-002 Meta del modelo | **No se cumple:** AUC-ROC 0,652 y Brier 0,256 (meta ≥ 0,92 y ≤ 0,10). El sistema marca el modelo como no aceptado |
-| RNF-CAL-007 Reproducibilidad | Semilla, entradas, hiperparámetros, conjunto y modelos guardados; repetición idéntica en local. Sin DVC ni MLflow |
-| RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). El entrenamiento y la inferencia tardaron 7 s en un equipo local; falta medirlos en Render |
+| RNF-CAL-007 Reproducibilidad | Semilla, entradas, hiperparámetros, conjunto y modelos guardados; repetición idéntica en local y mismas métricas en Render. Sin DVC ni MLflow |
+| RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). El entrenamiento y la inferencia tardaron 72 s en Render |
 | RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM añadido (módulo 3); SHAP pendiente |
 | RNF-RES-002 Contenedores | `Dockerfile` con versiones fijadas; imagen construida y en ejecución en Render |
 | RNF-CAL-008 Portabilidad | Una sola imagen para Render y Cloud Run; verificada en Render, no en Cloud Run |

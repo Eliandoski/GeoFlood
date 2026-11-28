@@ -162,7 +162,7 @@ Entradas: un cálculo de variables sobre la cuadrícula vigente, el inventario d
 - Cada modelo guarda parámetros, semilla, entradas con SHA-256, conjunto de entrenamiento (CSV), modelos (JSON), métricas por partición y sorteo, VIF y versiones de software. No se usa DVC ni MLflow.
 - Si no alcanza AUC-ROC ≥ 0,92 y Brier ≤ 0,10 (RNF-CAL-002) queda marcado como **no aceptado**.
 
-### Primer resultado con datos reales (ejecución local, 28 de noviembre de 2026)
+### Primer resultado con datos reales (28 de noviembre de 2026)
 
 | Medida | Valor |
 |---|---|
@@ -174,7 +174,7 @@ Entradas: un cálculo de variables sobre la cuadrícula vigente, el inventario d
 | Meta de la ERS | **No se cumple** |
 | Variables excluidas | NDBI (VIF 9,2) |
 
-Repetida con las mismas entradas, dio el mismo conjunto de entrenamiento y las mismas métricas. El modelo discrimina poco y su Brier no mejora al de no usar información. Causas posibles, **sin comprobar**: pocos registros; puntos que marcan el lugar reportado y no la extensión; la mayoría atribuidos a lluvias, que pueden depender del alcantarillado (no está entre las variables); falta de precipitación; zonas sin registro que sí se inundan.
+Repetida en local con las mismas entradas, dio el mismo conjunto de entrenamiento y las mismas métricas. En Render (Linux, modelo `9df1da49-87c9-487d-b152-a187aa9738e0`, 72 s) las métricas agrupadas coinciden con las locales hasta el cuarto decimal. El modelo discrimina poco y su Brier no mejora al de no usar información. Causas posibles, **sin comprobar**: pocos registros; puntos que marcan el lugar reportado y no la extensión; la mayoría atribuidos a lluvias, que pueden depender del alcantarillado (no está entre las variables); falta de precipitación; zonas sin registro que sí se inundan.
 
 ## Versiones nativas
 
