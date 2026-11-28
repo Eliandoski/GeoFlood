@@ -85,3 +85,15 @@ test('los roles, las operaciones y la contraseña coinciden con el servidor', as
   assert.match(first, /^[a-km-zA-HJ-NP-Z2-9]{16}$/)
   assert.notEqual(first, randomPassword())
 })
+
+test('filtrar antes de que llegue la imagen del mapa no falla', async () => {
+  const { visibleImage } = await import('../src/lib/classImage.js')
+  // La imagen todavía se descarga: no hay dirección ni copia filtrada.
+  for (const url of [undefined, null]) assert.equal(visibleImage(url, '13', null), url)
+  assert.equal(visibleImage('blob:a', '', null), 'blob:a')
+  assert.equal(visibleImage('blob:a', '1', null), 'blob:a')
+  assert.equal(visibleImage('blob:a', '1', { url: 'blob:a', result: 'data:a' }), 'data:a')
+  // La copia de otra imagen no se muestra.
+  assert.equal(visibleImage('blob:b', '1', { url: 'blob:a', result: 'data:a' }), 'blob:b')
+  assert.equal(visibleImage('blob:a', '', { url: 'blob:a', result: 'data:a' }), 'blob:a')
+})

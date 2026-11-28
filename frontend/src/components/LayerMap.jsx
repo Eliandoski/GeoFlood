@@ -39,7 +39,7 @@ function Fit({ layers }) {
   useEffect(() => {
     const bounds = L.latLngBounds([])
     layers.forEach((layer) => { const b = layer.image ? L.latLngBounds(corners(layer.bounds)) : L.geoJSON(layer.data).getBounds(); if (b.isValid()) bounds.extend(b) })
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 })
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16, animate: false })
   }, [signature, map]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

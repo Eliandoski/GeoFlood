@@ -1,6 +1,6 @@
 // Leyenda de cinco clases que además filtra el mapa (RF-011, RIE-UI-001).
 import { useEffect, useState } from 'react'
-import { filteredImage } from '../lib/classImage'
+import { filteredImage, visibleImage } from '../lib/classImage'
 import { fmtNumber } from '../lib/labels'
 
 /** Estado del filtro y dirección de la imagen que debe mostrar el mapa. */
@@ -17,9 +17,7 @@ export function useClassFilter(url, colors) {
     return () => { alive = false }
   }, [url, key]) // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (number) => setHidden((current) => { const next = new Set(current); next.has(number) ? next.delete(number) : next.add(number); return next })
-  // Sin filtro se usa la original; mientras se prepara la filtrada se mantiene la última válida.
-  const image = !key ? url : filtered?.url === url ? filtered.result : url
-  return { hidden, toggle, image }
+  return { hidden, toggle, image: visibleImage(url, key, filtered) }
 }
 
 export function ClassFilter({ classes, colors, filter }) {

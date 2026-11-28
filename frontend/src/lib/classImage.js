@@ -12,6 +12,15 @@ export function hideClasses(pixels, colors, hidden) {
   return pixels
 }
 
+/**
+ * Imagen que debe mostrar el mapa. Sin filtro, la original. Con filtro, la copia filtrada de esa misma
+ * imagen; mientras se prepara (o si la imagen aún no llegó) se usa la original, que puede no existir.
+ */
+export function visibleImage(url, filtering, filtered) {
+  if (!url || !filtering) return url
+  return filtered && filtered.url === url ? filtered.result : url
+}
+
 /** Devuelve la dirección de una copia de la imagen sin las clases ocultas. */
 export function filteredImage(url, colors, hidden) {
   return new Promise((resolve, reject) => {

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
 import Shell from './components/Shell'
 import { Empty, ListSkeleton, Notice } from './components/ui'
 import { isConfigured } from './lib/env'
@@ -39,7 +40,8 @@ export default function App() {
 
   if (!isConfigured) return <main className="mx-auto max-w-lg p-6"><Notice kind="error" title="Falta la configuración">Define <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> y vuelve a compilar.</Notice></main>
 
-  return <Suspense fallback={<Loading />}>
+  // La clave por ruta permite salir de una pantalla que falló.
+  return <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}>
     <Routes>
       <Route path="/" element={<PublicViewer />} />
       <Route path="/acceso" element={<Login />} />
@@ -56,5 +58,5 @@ export default function App() {
       <Route path="/tecnico/bitacora" element={<Technical><Audit /></Technical>} />
       <Route path="*" element={<main className="mx-auto max-w-lg p-6"><Empty title="Esta página no existe" action={<Link to="/" className="btn-primary">Ir al visor</Link>} /></main>} />
     </Routes>
-  </Suspense>
+  </Suspense></ErrorBoundary>
 }
