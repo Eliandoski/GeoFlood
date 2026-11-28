@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 RASTER_CATEGORIES = ("elevation", "satellite", "precipitation", "water_mask")
 EXTENSIONS = {"vector": (".geojson", ".json", ".gpkg", ".zip"), "raster": (".tif", ".tiff")}
@@ -142,3 +142,43 @@ class ExplainRequest(BaseModel):
 
     longitude: float = Field(ge=-180, le=180)
     latitude: float = Field(ge=-90, le=90)
+
+
+Role = Literal["admin", "data_admin", "analyst", "risk_manager", "planner"]
+MIN_PASSWORD = 10
+
+
+class PasswordReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: SecretStr = Field(min_length=MIN_PASSWORD, max_length=72)
+
+
+class AccountCreate(PasswordReset):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    full_name: str = Field(min_length=2, max_length=160)
+    roles: list[Role] = Field(min_length=1, max_length=5)
+
+
+class AccountUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    full_name: str = Field(max_length=160)
+    roles: list[Role] = Field(max_length=5)
+    is_active: bool
+
+
+class IncidentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    kind: Literal["incident", "change"]
+    title: str = Field(min_length=3, max_length=160)
+    description: str = Field(default="", max_length=4000)
+    severity: Literal["low", "medium", "high"] = "low"
+    occurred_at: AwareDatetime | None = None
+
+
+class ResolveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    resolution: str = Field(min_length=3, max_length=4000)

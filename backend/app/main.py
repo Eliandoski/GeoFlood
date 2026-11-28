@@ -10,9 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import __version__
+from .accounts import router as accounts_router
 from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
-from .errors import ApiError
+from .errors import ApiError, validation_message
 from .explanations import ModelFiles
 from .jobs import build_runner
 from .schemas import (
@@ -68,7 +69,7 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
         details = []
         for error in exc.errors():
             field = ".".join(str(part) for part in error["loc"] if part != "body")
-            text = str(error["msg"]).removeprefix("Value error, ")
+            text = validation_message(error)
             details.append(f"{field}: {text}" if field else text)
         return JSONResponse({"error": {"code": "invalid_request", "message": "; ".join(details)}}, status_code=422)
 
@@ -116,6 +117,8 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
         if not rows:
             raise ApiError(404, "not_found", "La versión no existe.")
         return rows[0]
+
+    app.include_router(accounts_router)
 
     @app.get("/health")
     def health():

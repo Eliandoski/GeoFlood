@@ -23,6 +23,7 @@ from .common import (
     issue,
     reproject_geometry,
     require_identifiable_crs,
+    validity_in_spanish,
 )
 
 POLYGONS = {"Polygon", "MultiPolygon"}
@@ -241,7 +242,8 @@ def validate_vector(path: Path, category: str, workdir: Path, max_features: int 
         raise ValidationFailure(
             "invalid_geometry",
             f"Hay geometrías no válidas (posiciones {_indices(invalid)}). "
-            f"Primera causa: {explain_validity(geometries[first])}. Corrígelas en tu SIG y vuelve a cargar.",
+            f"Primera causa: {validity_in_spanish(explain_validity(geometries[first]))}. "
+            "Corrígelas en tu SIG y vuelve a cargar.",
         )
 
     flat = gpd.GeoDataFrame(frame.drop(columns=frame.geometry.name), geometry=list(geometries), crs=source_crs)

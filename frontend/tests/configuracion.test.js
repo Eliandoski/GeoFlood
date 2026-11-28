@@ -70,3 +70,18 @@ test('los colores de las clases coinciden con los del servidor', () => {
   const server = readFileSync(join(root, '..', 'backend', 'app', 'geo', 'variables.py'), 'utf8')
   assert.match(server, /CLASS_HEX = \["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"\]/)
 })
+
+test('los roles, las operaciones y la contraseña coinciden con el servidor', async () => {
+  const { ACTIONS, MIN_PASSWORD, ROLES, randomPassword } = await import('../src/lib/admin.js')
+  const schema = readFileSync(join(root, '..', 'backend', 'app', 'schemas.py'), 'utf8')
+  const accepted = [...schema.match(/Role = Literal\[([^\]]*)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])
+  assert.deepEqual(ROLES.map(([code]) => code), accepted)
+  assert.ok(schema.includes(`MIN_PASSWORD = ${MIN_PASSWORD}`))
+  const migrations = join(root, '..', 'supabase', 'migrations')
+  const sql = readdirSync(migrations).map((name) => readFileSync(join(migrations, name), 'utf8')).join(' ')
+  const audited = new Set([...sql.matchAll(/'((?:layer_version|job|variables|model|role|account|incident)\.[a-z_]+)'/g)].map((m) => m[1]))
+  for (const action of audited) assert.ok(ACTIONS[action], `falta el texto de ${action}`)
+  const first = randomPassword()
+  assert.match(first, /^[a-km-zA-HJ-NP-Z2-9]{16}$/)
+  assert.notEqual(first, randomPassword())
+})

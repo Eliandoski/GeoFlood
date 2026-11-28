@@ -63,6 +63,34 @@ class SupabaseGateway:
             raise ApiError(status, code, message)
         raise ApiError(502, "supabase_error", f"Supabase rechazó la operación ({name}, HTTP {response.status_code}).")
 
+    # -- Cuentas (API de administración de Auth) ------------------------------
+    def _auth_admin(self, method: str, path: str, body: dict | None = None) -> dict:
+        response = self._request(method, f"/auth/v1/admin/users{path}", json=body)
+        if response.is_success:
+            return response.json() if response.content else {}
+        try:
+            code = str(response.json().get("error_code", ""))
+        except (ValueError, AttributeError):
+            code = ""
+        if code in ("email_exists", "user_already_exists"):
+            raise ApiError(409, "conflict", "Ya existe una cuenta con ese correo.")
+        if code == "weak_password":
+            raise ApiError(422, "weak_password", "La contraseña es demasiado débil.")
+        raise ApiError(502, "auth_error", f"Supabase Auth rechazó la operación (HTTP {response.status_code}).")
+
+    def create_user(self, email: str, password: str, full_name: str) -> str:
+        body = {"email": email, "password": password, "email_confirm": True, "user_metadata": {"full_name": full_name}}
+        return self._auth_admin("POST", "", body)["id"]
+
+    def delete_user(self, user_id: str) -> None:
+        self._auth_admin("DELETE", f"/{quote(user_id)}")
+
+    def set_user_banned(self, user_id: str, banned: bool) -> None:
+        self._auth_admin("PUT", f"/{quote(user_id)}", {"ban_duration": "876000h" if banned else "none"})
+
+    def set_user_password(self, user_id: str, password: str) -> None:
+        self._auth_admin("PUT", f"/{quote(user_id)}", {"password": password})
+
     def select(self, table: str, params: dict[str, str]) -> list[dict]:
         response = self._request("GET", f"/rest/v1/{table}", params=params)
         if not response.is_success:

@@ -1,5 +1,5 @@
 // Armazón adaptado de Alertas Esmeraldas: riel lateral en escritorio y barra inferior en móvil.
-import { Brain, Grid3x3, Layers, LogOut, Map, Upload } from 'lucide-react'
+import { Brain, CircleUser, Grid3x3, Layers, LogOut, Map, Upload } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 
@@ -17,6 +17,7 @@ export default function Shell({ children }) {
     ...(can('layers.import') ? [['/tecnico/importar', 'Importar', Upload]] : []),
     ['/tecnico/variables', 'Variables', Grid3x3],
     ['/tecnico/modelos', 'Modelo', Brain],
+    ['/tecnico/cuenta', 'Cuenta', CircleUser],
     ['/', 'Visor', Map]
   ]
   const roles = access?.roles?.map((r) => r.name).join(', ') || 'Sin rol asignado'
@@ -37,7 +38,7 @@ export default function Shell({ children }) {
 
     <nav aria-label="Principal" className="pb-safe fixed inset-x-0 bottom-0 z-[600] border-t-[1.5px] border-line bg-white shadow-float print:hidden lg:hidden">
       <div className="mx-auto flex h-[68px] max-w-lg items-stretch">
-        {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold ${isActive ? 'text-plano' : 'text-muted'}`}>
+        {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end className={({ isActive }) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold min-[420px]:text-[13px] ${isActive ? 'text-plano' : 'text-muted'}`}>
           {({ isActive }) => <><span className={`grid h-8 w-12 place-items-center rounded-full transition-colors ${isActive ? 'bg-plano-50' : ''}`}><Icon size={22} strokeWidth={isActive ? 2.5 : 2} aria-hidden="true" /></span>{label}</>}
         </NavLink>)}
       </div>

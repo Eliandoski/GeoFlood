@@ -76,3 +76,24 @@ def require_identifiable_crs(crs) -> CRS:
             "crs_unidentifiable", f"No se puede identificar el sistema de referencia declarado («{parsed.name}»)."
         )
     return parsed
+
+
+# Causas de invalidez que informa GEOS, en español. Conservan las coordenadas entre corchetes.
+GEOS_REASONS = {
+    "Ring Self-intersection": "un anillo se cruza consigo mismo",
+    "Self-intersection": "el contorno se cruza consigo mismo",
+    "Too few points in geometry component": "una parte tiene muy pocos puntos",
+    "Hole lies outside shell": "un hueco queda fuera del contorno",
+    "Holes are nested": "hay huecos dentro de otros huecos",
+    "Interior is disconnected": "el interior queda dividido",
+    "Nested shells": "hay contornos dentro de otros",
+    "Duplicate Rings": "hay anillos repetidos",
+    "Invalid Coordinate": "hay una coordenada no válida",
+    "Topology Validation Error": "error de topología",
+}
+
+
+def validity_in_spanish(reason: str) -> str:
+    name, bracket, rest = reason.partition("[")
+    text = GEOS_REASONS.get(name.strip(), name.strip())
+    return f"{text} [{rest}" if bracket else text

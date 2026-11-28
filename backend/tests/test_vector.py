@@ -33,7 +33,7 @@ def test_self_intersection_is_rejected_with_reason(tmp_path):
     with pytest.raises(ValidationFailure) as error:
         validate_vector(SAMPLES / "PRUEBA_invalida_autointerseccion.geojson", "perimeter", tmp_path)
     assert error.value.code == "invalid_geometry"
-    assert "Self-intersection" in error.value.errors[0]["message"]
+    assert "se cruza consigo mismo [" in error.value.errors[0]["message"]
 
 
 def test_perimeter_must_be_polygonal(tmp_path):

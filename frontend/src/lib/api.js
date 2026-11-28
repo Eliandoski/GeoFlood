@@ -36,6 +36,12 @@ export const wakeApi = () => (API_URL ? fetch(`${API_URL}/health`).then(() => {}
 
 export const computeVariables = (body) => request('/v1/variables', body)
 export const trainModel = (body) => request('/v1/models', body)
+export const listAccounts = () => request('/v1/users', undefined, 'GET')
+export const createAccount = (body) => request('/v1/users', body)
+export const updateAccount = (userId, body) => request(`/v1/users/${userId}`, body)
+export const resetPassword = (userId, password) => request(`/v1/users/${userId}/password`, { password })
+export const recordIncident = (body) => request('/v1/incidents', body)
+export const resolveIncident = (id, resolution) => request(`/v1/incidents/${id}/resolve`, { resolution })
 export const classesGeoJson = (modelId) => request(`/v1/models/${modelId}/geojson`, undefined, 'GET')
 export const setModelPublished = (modelId, published) => request(`/v1/models/${modelId}/${published ? 'publish' : 'unpublish'}`)
 export const explainCell = (modelId, point) => request(`/v1/models/${modelId}/explain`, point)
