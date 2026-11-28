@@ -142,6 +142,43 @@ Consecuencias para el proyecto (a confirmar con el docente o responsable):
 
 **Cuidado con la colección:** en `sentinel-2-c1-l2a` los valores incluyen el desfase de +1000; en `sentinel-2-l2a` ya está restado, aunque sus metadatos sigan declarándolo. Aquí se usó la primera.
 
+## Máscara de agua (para el modelo)
+
+Archivo: `datos/sentinel2/2026-05-03/bandas_originales/SCL.tif` (clasificación de escena de la misma imagen Sentinel-2, 20 m).
+
+| Campo | Valor |
+|---|---|
+| Tipo de capa | Máscara de agua |
+| Nombre | `Agua Sentinel-2 SCL 2026-05-03` |
+| Fuente | `Copernicus Sentinel-2 L2A (Earth Search, AWS)` |
+| Fecha | 2026-05-03 |
+| Condiciones de uso | `Datos abiertos Copernicus. Contiene datos Copernicus Sentinel modificados 2026.` |
+
+## 6. Precipitación (INAMHI)
+
+Revisado el 28 de noviembre de 2026. **No se ha importado ningún dato de lluvia.** El INAMHI cubre meteorología e hidrología: el límite urbano y los registros de inundaciones se piden al GAD y a la SGR.
+
+| Producto público | Qué contiene | Limitación |
+|---|---|---|
+| [Anuarios meteorológicos](https://www.inamhi.gob.ec/biblioteca/) | Lluvia mensual por estación. En 2011: M0153, M0269, M0441 y M0444; en 2012: M0441 y M0444 | La biblioteca lista de 1971 a 2013; los registros de inundación llegan a 2023 |
+| [Visor hidrometeorológico](https://inamhi.gob.ec/info/) | Estaciones que transmiten lluvia: H5033 Esmeraldas en San Mateo (a unos 8 km) y M0444 Teaone-Tabiazo (a unos 17 km) | La consulta de series solo acepta peticiones del propio visor. No se confirmó desde qué año hay datos ni si permite exportarlos |
+| Mapa de isoyetas 1985-2015 (biblioteca, geodatabase en RAR) | Zonas de lluvia media anual | Incoherente en la ciudad (ver abajo) |
+| [Predicción climática](https://servicios.inamhi.gob.ec/clima/) | Rásteres de pronóstico estacional | Son pronósticos, no observaciones |
+
+- Las estaciones dentro de la ciudad (M0058 Tachina y M0269 Las Palmas) figuran sin transmisión; el visor solo les lista evaporación y nubosidad, con último dato de 1988 y 1999.
+- El mapa de isoyetas asigna entre 800 y 2 200 mm dentro del área urbana, y de 2 100 a 2 300 mm en Las Palmas y Tachina. El anuario de 2011 registra 281,5 mm en Las Palmas, y otros documentos dan entre 587 y 777 mm anuales en Tachina. **No usarlo sin que el INAMHI lo confirme.**
+- Anuario 2011 (mm anuales): M0269, 281,5; M0441, 402,8; M0444, 504,9. Anuario 2012: M0441, 728,8; M0444, 1 176,7.
+- No se encontraron condiciones de uso publicadas.
+- La biblioteca del INAMHI tiene enlaces publicitarios ajenos insertados (apuestas): no abrirlos.
+
+### Solicitud sugerida al INAMHI
+
+> Asunto: Solicitud de series de precipitación de estaciones cercanas a la ciudad de Esmeraldas
+>
+> Soy [nombre], estudiante de [institución]. Para un proyecto académico sobre susceptibilidad a inundaciones solicito la precipitación diaria, desde 2010 hasta la fecha, de las estaciones M0058, M0269, M0441, M0444 y H5033, con sus coordenadas, periodo disponible, vacíos y control de calidad. Pido además confirmar qué mapa de isoyetas es válido para la ciudad y las condiciones de uso y publicación.
+>
+> Atentamente, [nombre, contacto]
+
 ## Pendiente
 
 Precipitación (y, en su caso, Sentinel-1).

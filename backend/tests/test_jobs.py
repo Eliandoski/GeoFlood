@@ -8,17 +8,17 @@ from app.jobs import LocalJobRunner
 class Gateway:
     def __init__(self, pending=()):
         self.pending, self.failures, self.run_failures, self.queries = list(pending), [], [], []
+        self.model_failures = []
 
     def rpc(self, name, params):
-        assert name in ("fail_job", "fail_run")
-        if name == "fail_job":
-            self.failures.append(params)
-        else:
-            self.run_failures.append(params)
+        targets = {"fail_job": self.failures, "fail_run": self.run_failures, "fail_model": self.model_failures}
+        targets[name].append(params)
 
     def select(self, table, params):
         self.queries.append((table, params))
-        return [{"id": job} for job in self.pending] if table == "import_jobs" else [{"id": "calculo"}]
+        if table == "import_jobs":
+            return [{"id": job} for job in self.pending]
+        return [{"id": {"analysis_runs": "calculo", "models": "modelo"}[table]}]
 
 
 def runner(settings, gateway, script: str, timeout: int = 30) -> LocalJobRunner:
@@ -58,13 +58,14 @@ def test_a_dead_or_slow_process_is_reported_and_the_queue_continues(settings, sc
         ("b", code, "failed"),
     ]
     assert [(f["p_run"], f["p_code"]) for f in gateway.run_failures] == [("a", code), ("b", code)]
+    assert [(f["p_model"], f["p_code"]) for f in gateway.model_failures] == [("a", code), ("b", code)]
 
 
 def test_pending_jobs_are_recovered_after_a_restart(settings):
     gateway = Gateway(pending=["uno", "dos"])
     queue = runner(settings, gateway, "pass")
-    assert queue.recover() == 3
+    assert queue.recover() == 4
     queue.wait()
     query = {"select": "id", "status": "eq.queued", "order": "created_at.asc"}
-    assert gateway.queries == [("import_jobs", query), ("analysis_runs", query)]
+    assert gateway.queries == [(table, query) for table in ("import_jobs", "analysis_runs", "models")]
     assert not gateway.failures

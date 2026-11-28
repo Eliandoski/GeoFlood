@@ -15,3 +15,6 @@ shapely==2.2.0
 geopandas==1.2.0
 numpy==2.5.5
 pandas==3.1.1
+# Módulo 3. En Linux necesita la biblioteca del sistema libgomp1 (ver Dockerfile).
+lightgbm==4.7.0
+scipy==1.18.1

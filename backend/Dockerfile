@@ -8,9 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# libexpat1: biblioteca del sistema que usan los wheels de GDAL.
+# Bibliotecas del sistema: libexpat1 la usan los wheels de GDAL; libgomp1, LightGBM.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libexpat1 \
+    && apt-get install -y --no-install-recommends libexpat1 libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv
@@ -18,8 +18,8 @@ COPY requirements.txt .
 RUN pip install --require-hashes --only-binary=:all: -r requirements.txt
 
 COPY app ./app
-# El build falla si cambian las versiones nativas esperadas.
-RUN python -m app.versions --check
+# El build falla si cambian las versiones nativas esperadas o si LightGBM no carga.
+RUN python -m app.versions --check && python -c "import lightgbm"
 
 RUN useradd --system --uid 10001 --no-create-home geoflood
 USER geoflood

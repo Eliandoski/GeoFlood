@@ -6,11 +6,18 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-RASTER_CATEGORIES = ("elevation", "satellite", "precipitation")
+RASTER_CATEGORIES = ("elevation", "satellite", "precipitation", "water_mask")
 EXTENSIONS = {"vector": (".geojson", ".json", ".gpkg", ".zip"), "raster": (".tif", ".tiff")}
 
 Category = Literal[
-    "perimeter", "flood_inventory", "waterways", "road_network", "elevation", "satellite", "precipitation"
+    "perimeter",
+    "flood_inventory",
+    "waterways",
+    "road_network",
+    "elevation",
+    "satellite",
+    "precipitation",
+    "water_mask",
 ]
 
 
@@ -72,7 +79,9 @@ class ImportRequest(BaseModel):
         allowed = EXTENSIONS[self.data_type]
         if not safe_filename(self.filename).endswith(allowed):
             raise ValueError(f"Formato no admitido para esta capa. Usa: {', '.join(allowed)}")
-        if self.data_type == "vector":
+        if self.category == "water_mask":
+            self.value_type = "categorical"  # son clases: nunca se interpolan
+        elif self.data_type == "vector":
             self.value_type = None
         elif self.value_type is None:
             self.value_type = "continuous"
@@ -106,3 +115,21 @@ class VariablesRequest(BaseModel):
         if not any(chosen):
             raise ValueError("Elige al menos una capa de entrada")
         return self
+
+
+class ModelRequest(BaseModel):
+    """Entrenamiento del módulo 3. Los valores por defecto se fijaron antes de evaluar ningún modelo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    variables_run_id: UUID
+    flood_inventory_version_id: UUID
+    waterways_version_id: UUID | None = None
+    water_mask_version_id: UUID | None = None
+    vif_threshold: float = Field(default=5, ge=2, le=50)
+    block_size_m: int = Field(default=1000, ge=500, le=3000)
+    buffer_m: int = Field(default=250, ge=0, le=1000)
+    exclusion_m: int = Field(default=200, ge=50, le=1000)
+    negative_ratio: int = Field(default=1, ge=1, le=5)
+    repetitions: int = Field(default=10, ge=1, le=20)
+    seed: int = Field(default=42, ge=0, le=1_000_000_000)

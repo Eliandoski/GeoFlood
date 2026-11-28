@@ -74,7 +74,7 @@ export default function NewImport() {
           <optgroup label="Ráster">{Object.entries(CATEGORIES).filter(([, c]) => c.type === 'raster').map(([id, c]) => <option key={id} value={id}>{c.label}</option>)}</optgroup>
         </Field>
         <Field id="layer_name" label="Nombre de la capa" required minLength={3} maxLength={160} value={form.layer_name} onChange={set('layer_name')} hint="Si ya existe, se crea una versión nueva." error="Escribe al menos 3 caracteres." />
-        {type === 'raster' && <Field id="value_type" label="Tipo de valores" as="select" value={form.value_type} onChange={set('value_type')} hint="Define el remuestreo: continuo (bilineal o promedio) o categórico (vecino más cercano o moda).">
+        {type === 'raster' && form.category !== 'water_mask' && <Field id="value_type" label="Tipo de valores" as="select" value={form.value_type} onChange={set('value_type')} hint="Define el remuestreo: continuo (bilineal o promedio) o categórico (vecino más cercano o moda).">
           <option value="continuous">Continuos (elevación, reflectancia, lluvia)</option>
           <option value="categorical">Categóricos (clases o códigos)</option>
         </Field>}

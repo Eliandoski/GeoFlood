@@ -1,20 +1,21 @@
 # GeoFlood-AI
 
-Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades).
+Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). El **módulo 3: análisis predictivo** (VIF, LightGBM con cinco particiones espaciales e inferencia) está implementado; falta verificar el entrenamiento en producción.
 
-Todavía **no genera mapas de susceptibilidad**. No hace monitoreo en tiempo real ni emite alertas oficiales.
+Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos reales no alcanza la meta de la ERS. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
 ## Estado
 
 | Parte | Estado |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (5 migraciones); registro público desactivado |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (6 migraciones); registro público desactivado |
 | Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
 | API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
 | Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
 | Flujo navegador → API → worker → PostGIS → mapa | **Verificado en producción** (Vercel, Render y Supabase) con el perímetro sintético: 11 s de espera y 4,4 s de proceso con el servicio ya activo. La batería completa de 21 verificaciones se ejecutó en local, antes de la cola de trabajos |
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
+| Módulo 3 | Migración aplicada; falta verificar el entrenamiento en Render. Primer resultado local: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
 | Límite urbano municipal oficial | **Pendiente** |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -206,6 +207,13 @@ El sistema comprueba forma, validez, CRS, ubicación y superficie, pero **no pue
 
 En el panel, **Variables** → elige las entradas (elevación, imagen Sentinel-2, cauces, vías), la resolución del terreno y el radio de densidad → **Calcular variables**. Se usa la cuadrícula de referencia. Cada cálculo muestra sus mapas, estadísticas, avisos, entradas y archivos GeoTIFF. Los requiere el permiso `layers.process`; cualquier rol técnico puede consultarlos.
 
+## Modelo de susceptibilidad
+
+1. Importa la capa SCL de Sentinel-2 como **Máscara de agua** (agua = clase 6; también admite una máscara binaria con agua = 1).
+2. En **Modelo**, elige el cálculo de variables, el inventario, la máscara y los cauces. Los parámetros iniciales se fijaron antes de entrenar; no los cambies solo para mejorar las métricas.
+3. **Entrenar modelo** (permiso `layers.process`). Se muestran AUC-ROC y Brier por partición, VIF, mapa de probabilidad relativa y archivos reproducibles.
+4. Si no cumple AUC-ROC ≥ 0,92 y Brier ≤ 0,10 queda como **no aceptado**. Los mapas del modelo todavía no se pueden publicar en el visor.
+
 ## Verificación
 
 ```bash
@@ -245,7 +253,7 @@ Resultados (27 de noviembre de 2026): 113 pruebas del backend (91 % de cobertura
 
 ## Documentación
 
-- [Datos geoespaciales: validaciones, cuadrícula, remuestreo y modelo](docs/datos-geoespaciales.md)
+- [Datos geoespaciales: validaciones, cuadrícula, remuestreo, variables y modelo](docs/datos-geoespaciales.md)
 - [Fuentes de datos: qué se descargó, de dónde y con qué condiciones](docs/fuentes-de-datos.md)
 - [Trazabilidad de requisitos](docs/trazabilidad.md)
 - [Hoja de ruta: variables, LightGBM, Jenks y SHAP](docs/hoja-de-ruta.md)

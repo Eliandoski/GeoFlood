@@ -18,6 +18,7 @@ from .geo.grid import GridSpec, grid_for, perimeter_from_geojson, perimeter_mask
 from .geo.raster import inspect_raster, normalize_raster
 from .geo.vector import feature_records, validate_vector, write_geopackage
 from .supabase import SupabaseGateway
+from .training import run_training
 from .versions import native_versions
 
 log = logging.getLogger("geoflood.worker")
@@ -300,6 +301,11 @@ def run_job(job_id: str, gateway, settings: Settings) -> str:
         if analysis:
             with tempfile.TemporaryDirectory(prefix="geoflood-") as directory:
                 return run_features(analysis, gateway, settings, Path(directory))
+        # …o de un entrenamiento (módulo 3).
+        model = gateway.rpc("claim_model", {"p_model": job_id})
+        if model:
+            with tempfile.TemporaryDirectory(prefix="geoflood-") as directory:
+                return run_training(model, gateway, settings, Path(directory))
         log.warning("El trabajo %s no está pendiente; no se hace nada.", job_id)
         return "skipped"
     with tempfile.TemporaryDirectory(prefix="geoflood-") as directory:

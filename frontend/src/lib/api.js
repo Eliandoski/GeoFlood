@@ -35,6 +35,7 @@ async function request(path, body) {
 export const wakeApi = () => (API_URL ? fetch(`${API_URL}/health`).then(() => {}).catch(() => {}) : Promise.resolve())
 
 export const computeVariables = (body) => request('/v1/variables', body)
+export const trainModel = (body) => request('/v1/models', body)
 export const createImport = (body) => request('/v1/imports', body)
 export const processImport = (versionId, objectPath) => request(`/v1/imports/${versionId}/process`, { object_path: objectPath })
 export const normalizeVersion = (versionId) => request(`/v1/layer-versions/${versionId}/normalize`)

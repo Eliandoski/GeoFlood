@@ -6,7 +6,8 @@ export const CATEGORIES = {
   road_network: { label: 'Red vial', type: 'vector', defaultName: 'Red vial de Esmeraldas', help: 'Líneas de calles y carreteras.' },
   elevation: { label: 'Elevación (DEM)', type: 'raster', defaultName: 'Modelo digital de elevación', help: 'GeoTIFF, por ejemplo ALOS PALSAR.' },
   satellite: { label: 'Imagen satelital', type: 'raster', defaultName: 'Imagen satelital', help: 'GeoTIFF, por ejemplo Sentinel-1 o Sentinel-2.' },
-  precipitation: { label: 'Precipitación', type: 'raster', defaultName: 'Precipitación', help: 'GeoTIFF de lluvia observada o acumulada.' }
+  precipitation: { label: 'Precipitación', type: 'raster', defaultName: 'Precipitación', help: 'GeoTIFF de lluvia observada o acumulada.' },
+  water_mask: { label: 'Máscara de agua', type: 'raster', defaultName: 'Agua Sentinel-2', help: 'Capa SCL de Sentinel-2 (agua = clase 6) o GeoTIFF binario (agua = 1). El modelo la usa para excluir el agua.' }
 }
 
 export const ACCEPT = { vector: '.geojson,.json,.gpkg,.zip', raster: '.tif,.tiff' }

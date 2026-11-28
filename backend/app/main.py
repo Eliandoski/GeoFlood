@@ -14,7 +14,7 @@ from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
 from .errors import ApiError
 from .jobs import build_runner
-from .schemas import ImportRequest, ProcessRequest, VariablesRequest, safe_filename
+from .schemas import ImportRequest, ModelRequest, ProcessRequest, VariablesRequest, safe_filename
 from .supabase import SupabaseGateway
 from .versions import native_versions
 
@@ -180,6 +180,24 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
         launch(run_id, record)
         return {"run_id": run_id, "status": "queued"}
+
+    @app.post("/v1/models", status_code=202)
+    def train_model(body: ModelRequest, principal: Principal = Depends(require("layers.process"))):
+        gw = app.state.gateway
+        model_id = gw.rpc(
+            "request_model",
+            {
+                "p_actor": principal.user_id,
+                "p": body.model_dump(mode="json", exclude_none=True),
+                "p_stale_minutes": settings.job_stale_minutes,
+            },
+        )
+
+        def record(message: str) -> None:
+            gw.rpc("fail_model", {"p_model": model_id, "p_code": "trigger_failed", "p_message": message})
+
+        launch(model_id, record)
+        return {"model_id": model_id, "status": "queued"}
 
     return app
 

@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Estado: el módulo 2 está **implementado** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). Falta decidir la variable de precipitación. Las fases siguientes no están implementadas.
+Estado: el módulo 2 está **en producción**. El módulo 3 (fases 3 y 4) está **implementado**, entrena sin precipitación y [no alcanza la meta de la ERS](datos-geoespaciales.md). Las fases 5 y 6 no están implementadas.
 
 ## Antes de empezar
 

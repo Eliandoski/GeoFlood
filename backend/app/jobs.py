@@ -76,7 +76,7 @@ class LocalJobRunner:
 
     def recover(self) -> int:
         count = 0
-        for table in ("import_jobs", "analysis_runs"):
+        for table in ("import_jobs", "analysis_runs", "models"):
             rows = self.gateway.select(table, {"select": "id", "status": "eq.queued", "order": "created_at.asc"})
             for row in rows:
                 self.start(row["id"])
@@ -131,6 +131,7 @@ class LocalJobRunner:
             },
         )
         self.gateway.rpc("fail_run", {"p_run": job_id, "p_code": code, "p_message": message})
+        self.gateway.rpc("fail_model", {"p_model": job_id, "p_code": code, "p_message": message})
 
 
 def build_runner(settings: Settings, gateway=None):

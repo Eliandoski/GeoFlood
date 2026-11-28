@@ -11,6 +11,7 @@
 | Elevación | Ráster | 1–32 bandas | GeoTIFF |
 | Imagen satelital | Ráster | 1–32 bandas | GeoTIFF |
 | Precipitación | Ráster | 1–32 bandas | GeoTIFF |
+| Máscara de agua | Ráster categórico | SCL de Sentinel-2 o binaria (agua = 1) | GeoTIFF |
 
 ## Validación
 
@@ -139,6 +140,41 @@ La imagen debe identificar sus bandas como `B04`, `B08` y `B11` y contener refle
 - Cada ejecución registra sus entradas (versión y SHA-256), cuadrícula, parámetros, versiones de software, estadísticas y archivos (`runs/<ejecución>/`): GeoTIFF y una imagen PNG para el mapa.
 
 **Antes de modelar:** el área censal del INEC incluye tramos de río y estuario. Habrá que excluir los cuerpos de agua de las celdas de entrenamiento y de los mapas.
+
+## Modelo de susceptibilidad (RF-006 a RF-008)
+
+Entradas: un cálculo de variables sobre la cuadrícula vigente, el inventario de inundaciones y las fuentes de agua. Los valores iniciales se fijaron el 28 de noviembre de 2026, **antes de entrenar ningún modelo**.
+
+| Paso | Criterio inicial |
+|---|---|
+| Agua excluida | Unión de la capa SCL de Sentinel-2 (clase 6) y los polígonos de la capa de cauces |
+| Celdas inundadas | Celdas válidas con algún registro; varios registros en una celda cuentan una vez |
+| Celdas no inundadas | A más de 200 m de todo registro, 1 por cada inundada en cada partición; 10 sorteos |
+| Bloques | Cuadrados de 1 km; cada bloque pertenece a una sola de 5 particiones, equilibradas por número de registros |
+| Franja de separación | No se entrena a 250 m o menos de los bloques que se evalúan |
+| VIF | Umbral 5; se retira de una en una la variable con mayor VIF. Se calcula sin usar las etiquetas y, en cada partición, solo con su región de entrenamiento |
+| LightGBM | Hiperparámetros fijos (200 árboles de profundidad 3, 7 hojas, mínimo 10 muestras por hoja, tasa 0,03), un hilo y modo determinista |
+| Probabilidad final | Promedio de 10 modelos (uno por sorteo) entrenados con todos los registros; escala de 0 a 1 en las celdas válidas, NoData en el resto |
+
+- La franja se eligió por conservación de datos: con 250 m quedan entre 40 y 48 de 75 celdas inundadas para entrenar; con 500 m, entre 24 y 37.
+- La probabilidad es **relativa a una muestra 1:1**: ordena zonas, pero no es la frecuencia real de inundación.
+- Brier de referencia con 1:1: 0,25. Un modelo útil debe quedar claramente por debajo.
+- Cada modelo guarda parámetros, semilla, entradas con SHA-256, conjunto de entrenamiento (CSV), modelos (JSON), métricas por partición y sorteo, VIF y versiones de software. No se usa DVC ni MLflow.
+- Si no alcanza AUC-ROC ≥ 0,92 y Brier ≤ 0,10 (RNF-CAL-002) queda marcado como **no aceptado**.
+
+### Primer resultado con datos reales (ejecución local, 28 de noviembre de 2026)
+
+| Medida | Valor |
+|---|---|
+| Celdas válidas / agua excluida | 167 589 / 28 080 |
+| Registros utilizados | 83 de 123 (75 celdas) |
+| AUC-ROC agrupado | **0,652** (0,543 a 0,743 entre sorteos) |
+| AUC-ROC por partición (media) | 0,577 a 0,767 |
+| Brier agrupado | **0,256** (0,214 a 0,305); referencia 0,25 |
+| Meta de la ERS | **No se cumple** |
+| Variables excluidas | NDBI (VIF 9,2) |
+
+Repetida con las mismas entradas, dio el mismo conjunto de entrenamiento y las mismas métricas. El modelo discrimina poco y su Brier no mejora al de no usar información. Causas posibles, **sin comprobar**: pocos registros; puntos que marcan el lugar reportado y no la extensión; la mayoría atribuidos a lluvias, que pueden depender del alcantarillado (no está entre las variables); falta de precipitación; zonas sin registro que sí se inundan.
 
 ## Versiones nativas
 

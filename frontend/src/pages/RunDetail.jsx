@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import LayerMap from '../components/LayerMap'
+import { Legend, OpacityControl, downloadObject, usePreview } from '../components/preview'
 import { Empty, FilterTabs, ListSkeleton, Notice, PageHeader, RefreshButton, TestBadge, useLoad, usePolling } from '../components/ui'
 import { wakeApi } from '../lib/api'
 import { fmtBytes, fmtDate, fmtNumber } from '../lib/labels'
-import { RUN_STATUS, VARIABLE_ORDER, isRunning, legendTicks } from '../lib/variables'
+import { RUN_STATUS, VARIABLE_ORDER, isRunning } from '../lib/variables'
 import { supabase, unwrap } from '../lib/supabase'
 
 async function fetchRun(id) {
@@ -14,35 +15,6 @@ async function fetchRun(id) {
     .eq('id', id).maybeSingle(), 'No se pudo leer el cálculo.')
   if (!run) return { run: null }
   return { run, grid: await unwrap(supabase.rpc('reference_grid')) }
-}
-
-// La imagen se descarga con la sesión (el bucket es privado) y se muestra desde memoria.
-function usePreview(variable) {
-  const [state, setState] = useState({})
-  const path = variable?.preview_path
-  useEffect(() => {
-    if (!path) return
-    let alive = true
-    let url
-    supabase.storage.from(variable.bucket).download(path).then(({ data, error }) => {
-      if (!alive) return
-      if (error) { console.error(error); setState({ path, error: 'No se pudo cargar la imagen del mapa.' }); return }
-      url = URL.createObjectURL(data)
-      setState({ path, url })
-    })
-    return () => { alive = false; if (url) URL.revokeObjectURL(url) }
-  }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
-  return state.path === path ? state : {}
-}
-
-function Legend({ variable }) {
-  const { scale, unit, name } = variable
-  return <figure className="card" aria-label={`Escala de ${name}`}>
-    <figcaption className="mb-2 font-bold">{name} <span className="font-normal text-muted">({unit})</span></figcaption>
-    <div className="h-4 rounded-full border border-line" style={{ background: `linear-gradient(90deg, ${scale.colors.join(', ')})` }} />
-    <div className="num mt-1 flex justify-between text-[13px]">{legendTicks(scale).map((tick, i) => <span key={i}>{tick}</span>)}</div>
-    <p className="mt-2 text-sm text-muted">Más oscuro = valor mayor.{scale.clipped_above && ' Los valores por encima del percentil 98 comparten el tono más oscuro.'}{scale.clipped_below && ' Los inferiores al percentil 2, el más claro.'}</p>
-  </figure>
 }
 
 export default function RunDetail() {
@@ -68,12 +40,7 @@ export default function RunDetail() {
   if (variable && preview.url) layers.push({ id: `img-${variable.id}`, image: preview.url, bounds: variable.preview_bounds, opacity })
   if (!stale && data.grid?.perimeter) layers.push({ id: `ref-${data.grid.id}`, name: 'Perímetro', category: 'outline', isTest: data.grid.is_test_material, data: { type: 'Feature', properties: {}, geometry: data.grid.perimeter } })
 
-  const download = async (item) => {
-    setFailure('')
-    const { data: signed, error: problem } = await supabase.storage.from(item.bucket).createSignedUrl(item.object_path, 60, { download: true })
-    if (problem) { console.error(problem); setFailure('No se pudo preparar la descarga.'); return }
-    window.location.assign(signed.signedUrl)
-  }
+  const download = async (item) => setFailure(await downloadObject(item))
 
   return <div className="space-y-4">
     <PageHeader title="Variables calculadas" subtitle={fmtDate(run.created_at)} back="/tecnico/variables" actions={<RefreshButton onClick={() => load()} loading={loading} />} />
@@ -88,12 +55,8 @@ export default function RunDetail() {
       <FilterTabs label="Variable en el mapa" value={variable.code} onChange={setCode} tabs={variables.map((v) => ({ id: v.code, label: v.name }))} />
       {preview.error && <Notice kind="error">{preview.error}</Notice>}
       <LayerMap layers={layers} label={`Mapa de ${variable.name}`} />
-      <div className="card flex flex-wrap items-center gap-3">
-        <label htmlFor="opacidad" className="font-semibold">Opacidad</label>
-        <input id="opacidad" type="range" min="0.2" max="1" step="0.05" className="min-w-0 flex-1" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
-        <span className="num text-sm text-muted">{Math.round(opacity * 100)} %</span>
-      </div>
-      <Legend variable={variable} />
+      <OpacityControl value={opacity} onChange={setOpacity} />
+      <Legend name={variable.name} unit={variable.unit} scale={variable.scale} />
 
       <section className="card min-w-0">
         <div className="table-wrapper" role="region" aria-labelledby="tabla-variables" tabIndex={0}>
