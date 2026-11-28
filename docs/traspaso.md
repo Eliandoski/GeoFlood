@@ -59,7 +59,7 @@ Plataforma web y móvil para generar y publicar mapas de **susceptibilidad a inu
 
 ## 5. Verificación
 
-212 pruebas del backend (94 %), 10 del frontend, 8 pruebas SQL, extremo a extremo 22/22 y verificación de aceptación en producción (cuentas, permisos, bitácora, publicación rechazada, exportación, latencias y web publicada).
+218 pruebas del backend (94 %), 10 del frontend, 8 pruebas SQL, extremo a extremo 22/22 y verificación de aceptación en producción (cuentas, permisos, bitácora, publicación rechazada, exportación, latencias y web publicada).
 
 - Comandos en el [README](../README.md) y respaldo en [operacion.md](operacion.md).
 - En la sesión se usó, en su carpeta temporal, un entorno Python 3.12 creado con `uv` y el CLI `supabase@3.4.0` (la sesión iniciada queda en Windows). Si la carpeta ya no existe, hay que recrearlos. Los guiones de aceptación y de navegador simulado también estaban allí y no están en el repositorio.

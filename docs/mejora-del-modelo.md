@@ -7,8 +7,8 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 1. Con los datos y variables actuales la meta **no es alcanzable**.
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
-4. Se probó añadir la variable HAND y **no mejoró** el modelo (sección 7).
-5. Quedan opciones por probar: otro modelo de terreno, variables de inundación urbana y registros que describan zonas, no puntos. **Ninguna garantiza llegar a 0,92.**
+4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 9). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -48,7 +48,8 @@ Esto **corrige** la recomendación anterior de pedir sobre todo más registros.
 | Opción | Qué se obtiene | Quién | Estado |
 |---|---|---|---|
 | **HAND** (altura sobre el drenaje más cercano) | Variable de inundación calculable con el DEM actual. Un estudio de inundación de vías la halló entre las más influyentes [8] | Desarrollo | Probada el 28 de noviembre: **no mejoró** (sección 7) |
-| **Modelo digital de terreno del MAG / SigTierras** [5][6] | Terreno de 4 m en la Costa (10 m por descarga, según su ficha), licencia CC BY-SA. Resolvería además la restricción del DEM actual | Equipo: la descarga pide usuario; la resolución completa se solicita | Sin descargar ni evaluar |
+| **Modelo digital de terreno del MAG / SigTierras** [5][6] | Terreno de 4 m en la Costa (10 m por descarga, según su ficha), licencia CC BY-SA. Resolvería además la restricción del DEM actual | Equipo: la descarga pide usuario; la resolución completa se solicita | Sin descargar ni evaluar; el sitio de SigTierras no respondió el 28 de noviembre |
+| **FABDEM**, terreno abierto de 30 m sin edificios ni árboles [12][13] | Alternativa de descarga directa, CC BY-NC-SA 4.0 | Desarrollo | Probado el 28 de noviembre: **no mejoró** (sección 8) |
 | **Zonas inundadas** en vez de puntos, y zonas que no se inundan | Etiquetas más fieles | Equipo con barrios, municipio y gestión de riesgos | Por hacer |
 | **Separar desborde de río y anegamiento por lluvia** | Son procesos distintos; noticias de 2023 y 2024 describen desbordes del Teaone en barrios del sur y obstrucciones de drenaje [9] | Equipo | Por hacer |
 | **Red de drenaje y alcantarillado** | Probable explicación del anegamiento urbano | Pedir al municipio | No encontrada en línea |
@@ -121,7 +122,72 @@ Diferencia sorteo a sorteo: +0,023, −0,023, +0,025, +0,021, −0,039, +0,001, 
 
 **Revisión de la variable** (posterior, sin registros ni entrenamiento): en tierra, la red de drenaje sigue los valles. De las celdas de drenaje de la ventana, una parte grande está sobre el mar, que el DEM representa como una superficie plana de unos 13 a 14 m; las laderas que bajan a la costa miden su altura sobre esa superficie. En el área evaluada, la mediana de HAND es 4,3 m y el máximo 163 m.
 
-El código del análisis (cálculo de HAND, sus pruebas y el guion que lo ejecuta) aún no está en el repositorio.
+Código: [cálculo de HAND](../backend/app/geo/hand.py), [sus pruebas](../backend/tests/test_hand.py) y [el guion del análisis](../scripts/analisis/hand.py). No forma parte del cálculo habitual de variables.
+
+## 8. Análisis declarado: terreno FABDEM
+
+### Declaración previa
+
+Escrita el 28 de noviembre de 2026, **antes de descargar el terreno, calcular variables y entrenar con él**. Es el **segundo intento** de mejora sobre los mismos registros.
+
+**Motivo.** El DEM actual es SRTM de 30 m remuestreado a 12,5 m y modificado para corregir imágenes de radar; ASF indica que no sustituye a un modelo de elevación convencional [11]. El terreno oficial del MAG requiere usuario y el sitio de SigTierras no respondió. FABDEM V1-2 [12][13] es un modelo de 30 m derivado de Copernicus GLO-30 al que se le quitaron edificios y árboles, de descarga directa y licencia CC BY-NC-SA 4.0.
+
+| Elemento | Definición fijada |
+|---|---|
+| Hipótesis | Usar FABDEM en lugar del DEM actual aumenta el AUC-ROC en bloques espaciales |
+| Qué cambia | Solo el archivo de elevación de **elevación, pendiente, TWI y SPI**. Las otras seis variables son las mismas |
+| Cálculo | El mismo código y parámetros: ventana de hasta 10 km, 30 m, relleno de depresiones, flujo múltiple, Horn, interpolación bilineal a 12,5 m |
+| Datos del terreno | Teselas V1-2 que cubran la ventana, unidas sin editar valores. Donde falte dato, queda sin dato |
+| Celdas | Las dos ejecuciones usan las mismas celdas: las válidas con ambos terrenos |
+| Modelo | Mismos registros, agua excluida, particiones, franja, sorteos, semilla, hiperparámetros y VIF 5 que el modelo 2. No se añade HAND |
+| Medida principal | Diferencia de AUC-ROC agrupado frente al DEM actual, emparejada sorteo a sorteo |
+| Criterio de mejora | El de la sección 7: diferencia media **mayor de 0,03** y positiva en **al menos 8 de 10** sorteos |
+| Medidas secundarias | Brier, AUC por partición y variables excluidas por VIF |
+| Límites | Una sola ejecución. Probar varias veces sobre los mismos registros aumenta la probabilidad de una mejora por azar: aunque se cumpla, sería un indicio y no una prueba independiente. No cambia la meta de la ERS ni el modelo principal |
+
+### Resultado
+
+Ejecutado una vez el 28 de noviembre de 2026, después de la declaración. **El criterio de mejora no se cumple: con FABDEM el AUC-ROC fue algo menor.**
+
+| Medida (media de 10 sorteos) | DEM actual | FABDEM |
+|---|---:|---:|
+| AUC-ROC agrupado | 0,652 | 0,633 |
+| Rango del AUC-ROC entre sorteos | 0,543 a 0,743 | 0,529 a 0,742 |
+| Brier (referencia sin información: 0,25) | 0,256 | 0,263 |
+| AUC-ROC, partición 1 | 0,767 | 0,714 |
+| AUC-ROC, partición 2 | 0,577 | 0,575 |
+| AUC-ROC, partición 3 | 0,608 | 0,591 |
+| AUC-ROC, partición 4 | 0,712 | 0,732 |
+| AUC-ROC, partición 5 | 0,621 | 0,601 |
+
+| Criterio | Exigido | Obtenido |
+|---|---:|---:|
+| Diferencia media de AUC-ROC | más de +0,03 | **−0,019** |
+| Sorteos con diferencia positiva | al menos 8 de 10 | **1 de 10** (por 0,0004) |
+
+Diferencia sorteo a sorteo: −0,021, −0,044, −0,009, −0,019, −0,042, −0,013, −0,001, +0,000, −0,014 y −0,028.
+
+**Comprobaciones**
+
+- Con el DEM actual, el guion reprodujo exactamente las cuatro variables guardadas y las cifras del modelo 2.
+- Las dos ejecuciones usaron las mismas 167 589 celdas, particiones y sorteos. En ambas el VIF excluyó solo NDBI.
+- El terreno sí cambió las variables: la correlación entre la versión actual y la de FABDEM es 0,995 en elevación, 0,93 en pendiente, 0,65 en TWI y 0,04 en SPI.
+- El cálculo promedia las celdas, en lugar de interpolarlas, cuando el DEM viene en grados (como FABDEM), porque compara su tamaño de celda sin convertir unidades. Se mantuvo el código declarado; es un defecto pendiente de corregir y no se midió su efecto.
+
+**Lectura.** Un terreno sin edificios ni árboles no mejoró el modelo con estos registros. No demuestra que ambos terrenos sean equivalentes ni dice qué pasaría con el terreno oficial de mayor resolución.
+
+Código: [descarga de las teselas](../scripts/datos/descargar_fabdem.py) y [guion del análisis](../scripts/analisis/fabdem.py). Después de la ejecución solo se cambió el formato del guion.
+
+## 9. Qué hacer después
+
+Van dos intentos sobre el terreno, HAND y FABDEM, y ninguno mejoró. Seguir probando variables con los mismos 75 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar. El siguiente paso útil es **cambiar las etiquetas**:
+
+1. Delimitar con los barrios y gestión de riesgos las **zonas que se inundan y las que no**.
+2. Anotar en cada una si es **desborde de río** o **anegamiento por lluvia**.
+3. Reservar los eventos posteriores a julio de 2023 como **prueba independiente**.
+4. Declarar el análisis antes de entrenar con los datos nuevos.
+
+El sistema actual importa registros como puntos; usar zonas requiere ampliar la importación y el entrenamiento.
 
 ## Fuentes
 
@@ -135,5 +201,8 @@ El código del análisis (cálculo de HAND, sus pruebas y el guion que lo ejecut
 8. Estudio de riesgo de inundación de vías con aprendizaje automático (otro contexto). <https://arxiv.org/html/2108.13265>
 9. Expreso, «Esmeraldas: más de 26 barrios afectados por las inundaciones». <https://www.expreso.ec/actualidad/esmeraldas-26-barrios-afectados-inundaciones-187930.html>
 10. SGR, reportes de monitoreo. <https://www.gestionderiesgos.gob.ec/reportes-de-monitoreo-de-amenazas-y-eventos-peligrosos-2025/>
+11. ASF, guía del producto ALOS PALSAR RTC. <https://media.asf.alaska.edu/uploads/RTC/rtc_product_guide_v1.2.pdf>
+12. Hawker, L. y otros (2022). *A 30 m global map of elevation with forests and buildings removed*. Environmental Research Letters, 17, 024016. <https://iopscience.iop.org/article/10.1088/1748-9326/ac4d4f>
+13. FABDEM V1-2, Universidad de Bristol. <https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn>
 
 Las cifras de las secciones 1 a 3 sobre nuestros datos son cálculos propios con las mismas variables, parámetros y semilla del modelo 2; los diagnósticos no crearon ni cambiaron ningún modelo.

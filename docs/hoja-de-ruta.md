@@ -4,14 +4,15 @@ Estado al 28 de noviembre de 2026: los cinco módulos y las funciones transversa
 
 ## 1. La calidad del modelo (lo principal)
 
-El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0,10), así que no hay mapa que publicar. Cambiar parámetros hasta que la cifra suba no es una solución: invalida la evaluación. La [investigación del 28 de noviembre](mejora-del-modelo.md) concluye que añadir más registros del mismo tipo no mostró mejora, y la variable HAND, [declarada antes de evaluarla](mejora-del-modelo.md#7-análisis-declarado-hand), tampoco (diferencia de AUC-ROC de −0,007). Lo que queda por probar es:
+El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0,10), así que no hay mapa que publicar. Cambiar parámetros hasta que la cifra suba no es una solución: invalida la evaluación. La [investigación del 28 de noviembre](mejora-del-modelo.md) concluye que añadir más registros del mismo tipo no mostró mejora, y la variable HAND, [declarada antes de evaluarla](mejora-del-modelo.md#7-análisis-declarado-hand), tampoco (diferencia de AUC-ROC de −0,007). Cambiar el terreno por [FABDEM](mejora-del-modelo.md#8-análisis-declarado-terreno-fabdem) tampoco (−0,019). Lo que queda por probar, empezando por las etiquetas, es:
 
 | Acción | Por qué |
 |---|---|
-| Modelo digital de terreno del MAG o SigTierras | Más actual y detallado, con licencia abierta (CC BY-SA) |
 | Zonas inundadas y no inundadas levantadas con los barrios, separando río y lluvia | Los puntos actuales marcan el lugar reportado |
 | Datos de alcantarillado y drenaje urbano | La mayoría de eventos se atribuyen a lluvias |
 | Registros posteriores a julio de 2023 (SGR) | Servirían como prueba independiente |
+| Modelo digital de terreno del MAG o SigTierras | Más detallado y con licencia abierta (CC BY-SA); pide usuario. Menor prioridad tras la prueba con FABDEM |
+| Corregir el remuestreo de modelos de elevación en grados | Hoy se promedian en lugar de interpolarse |
 
 El [análisis sin variables de vías](datos-geoespaciales.md) sugiere que parte de la poca capacidad del modelo viene de dónde se reportan los eventos.
 
