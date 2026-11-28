@@ -237,7 +237,7 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados del 28 de noviembre de 2026: 212 pruebas del backend (94 % de cobertura) y 9 del frontend; 8 pruebas SQL en el proyecto (revertidas); 22 de 22 verificaciones desde el navegador (módulos 1, 2 y accesos), con API y worker locales contra el Supabase real; y comprobación en producción de modelos, clases, explicación, cuentas, bitácora, exportación y latencias ([trazabilidad](docs/trazabilidad.md)).
+Resultados del 28 de noviembre de 2026: 212 pruebas del backend (94 % de cobertura) y 10 del frontend; 8 pruebas SQL en el proyecto (revertidas); 22 de 22 verificaciones desde el navegador (módulos 1, 2 y accesos), con API y worker locales contra el Supabase real; y comprobación en producción de modelos, clases, explicación, cuentas, bitácora, exportación y latencias ([trazabilidad](docs/trazabilidad.md)).
 
 ## Límites conocidos
 
