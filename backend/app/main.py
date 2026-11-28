@@ -16,6 +16,7 @@ from .config import Settings, get_settings
 from .errors import ApiError, validation_message
 from .explanations import ModelFiles
 from .jobs import build_runner
+from .ogc import router as ogc_router
 from .schemas import (
     ExplainRequest,
     ImportRequest,
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
         return rows[0]
 
     app.include_router(accounts_router)
+    app.include_router(ogc_router)
 
     @app.get("/health")
     def health():

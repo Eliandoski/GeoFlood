@@ -6,6 +6,7 @@ import LayerMap from '../components/LayerMap'
 import { OpacityControl, usePreview } from '../components/preview'
 import { Brand } from '../components/Shell'
 import { Empty, ListSkeleton, Notice, RefreshButton, useLoad } from '../components/ui'
+import { API_URL } from '../lib/env'
 import { CATEGORIES, fmtDate, fmtDay, fmtNumber } from '../lib/labels'
 import { LAYER_STYLE } from '../lib/tiles'
 import { fetchGeometry, supabase, unwrap } from '../lib/supabase'
@@ -97,6 +98,11 @@ export default function PublicViewer() {
             </li>)}
           </ul>
           <Notice kind="info" title="Cómo leer este visor">{map ? 'El mapa indica la propensión relativa de cada zona a inundarse, no cuándo ocurrirá un evento. Que una zona tenga una clase baja no garantiza que no se inunde.' : 'Todavía no hay un mapa de susceptibilidad publicado: solo se publica un modelo que cumpla la calidad exigida.'} Este visor no emite alertas: ante una emergencia llama al ECU 911.</Notice>
+          {API_URL && <details className="card min-w-0 text-sm">
+            <summary className="cursor-pointer font-bold">Usar en un programa SIG (WMS y WFS)</summary>
+            <p className="mt-2">Añade estas direcciones en QGIS u otro programa. Solo incluyen lo publicado.</p>
+            {[['WMS (imágenes)', `${API_URL}/ogc/wms?service=WMS&request=GetCapabilities`], ['WFS (entidades)', `${API_URL}/ogc/wfs?service=WFS&request=GetCapabilities`]].map(([label, url]) => <p key={label} className="mt-2"><span className="font-semibold">{label}</span><a className="num block break-all text-plano underline" href={url} target="_blank" rel="noreferrer">{url}</a></p>)}
+          </details>}
         </section>
       </div>
     </main>
