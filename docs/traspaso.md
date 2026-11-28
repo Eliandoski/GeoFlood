@@ -200,7 +200,7 @@ Hecho: `geo/modeling.py`, `training.py`, `POST /v1/models`, migración `20261128
 
 **Resultado:** AUC-ROC 0,652 y Brier 0,256 (referencia 0,25). **No cumple RNF-CAL-002** y el sistema lo marca como no aceptado.
 
-Desplegado el 28-11-2026 (commit `03a776b`): migración aplicada, máscara de agua importada y modelo entrenado en Render.
+Desplegado el 28-11-2026 (commit `39e5b10`): migración aplicada, máscara de agua importada y modelo entrenado en Render.
 
 Falta:
 
