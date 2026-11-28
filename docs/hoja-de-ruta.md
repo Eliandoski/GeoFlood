@@ -4,15 +4,15 @@ Estado al 28 de noviembre de 2026: los cinco módulos y las funciones transversa
 
 ## 1. La calidad del modelo (lo principal)
 
-El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0,10), así que no hay mapa que publicar. Cambiar parámetros hasta que la cifra suba no es una solución: invalida la evaluación. Lo que puede mejorarlo son los datos:
+El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0,10), así que no hay mapa que publicar. Cambiar parámetros hasta que la cifra suba no es una solución: invalida la evaluación. La [investigación del 28 de noviembre](mejora-del-modelo.md) concluye que añadir más registros del mismo tipo no mostró mejora; lo que queda por probar es:
 
 | Acción | Por qué |
 |---|---|
-| Pedir a la SGR registros posteriores a julio de 2023, con precisión y extensión | Hoy hay 75 celdas con registros, que además marcan el lugar reportado y no la zona inundada |
-| Revisar los puntos con personas que conozcan los barrios y levantar zonas que **no** se inundan | Que no haya registro no prueba que no se inunde |
+| Añadir HAND como variable, declarada antes de evaluarla | Calculable con el DEM actual |
+| Modelo digital de terreno del MAG o SigTierras | Más actual y detallado, con licencia abierta (CC BY-SA) |
+| Zonas inundadas y no inundadas levantadas con los barrios, separando río y lluvia | Los puntos actuales marcan el lugar reportado |
 | Datos de alcantarillado y drenaje urbano | La mayoría de eventos se atribuyen a lluvias |
-| Precipitación (INAMHI) | Falta en el modelo; con estaciones lejanas aportaría poco detalle espacial |
-| Elevación más detallada y reciente | El DEM actual es de 2010, remuestreado y de uso restringido |
+| Registros posteriores a julio de 2023 (SGR) | Servirían como prueba independiente |
 
 El [análisis sin variables de vías](datos-geoespaciales.md) sugiere que parte de la poca capacidad del modelo viene de dónde se reportan los eventos.
 
