@@ -208,7 +208,7 @@ Cada entrenamiento genera además el mapa de clases y la explicación. Un modelo
 
 GVF 0,962. Importancia: distancia a vías 23,4 %, elevación 21,6 %, densidad vial 13,2 %, SPI 11,5 %, distancia a cauces 10,5 %, NDVI 5,8 %, densidad de drenaje 5,2 %, pendiente 5,0 %, TWI 3,9 %.
 
-En las 167 589 celdas, el cálculo agrupado difiere del directo en menos de 1e-14. El proceso completo tardó 20 s en un equipo local.
+En las 167 589 celdas, el cálculo agrupado difiere del directo en menos de 1e-14. El proceso completo tardó 20 s en un equipo local y 111 s en Render (modelo `e9c308a7-113f-460c-8ab1-3e646ae27fe3`), con los mismos cortes e importancias. En producción, 15 puntos consultados dieron la misma clase que el mapa; la primera consulta tardó 3,7 s y las siguientes unos 0,5 s.
 
 **Advertencia de interpretación:** las dos variables viales suman el 36,6 % y estar junto a una vía sube la puntuación. Es compatible con un **sesgo de reporte** (se registran más eventos donde hay gente y acceso) más que con una causa física; no se ha comprobado. El modelo, además, no está aceptado.
 

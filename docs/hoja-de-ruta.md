@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Estado: el módulo 2 está **en producción**. El módulo 3 (fases 3 y 4) está **en producción**, entrena sin precipitación y [no alcanza la meta de la ERS](datos-geoespaciales.md). La fase 5 (clases y SHAP) está **implementada**, salvo su publicación en el visor, que corresponde con la fase 6 y sigue pendiente.
+Estado: el módulo 2 está **en producción**. El módulo 3 (fases 3 y 4) está **en producción**, entrena sin precipitación y [no alcanza la meta de la ERS](datos-geoespaciales.md). La fase 5 (clases y SHAP) está **en producción**, salvo su publicación en el visor, que corresponde con la fase 6 y sigue pendiente.
 
 ## Antes de empezar
 

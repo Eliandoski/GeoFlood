@@ -16,7 +16,7 @@ Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos rea
 | Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
 | Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
 | Módulo 3 | En producción; entrenado en Render en 72 s con las mismas métricas que en local. Resultado: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
-| Módulo 4 | Migración aplicada; falta verificar en producción con un modelo nuevo |
+| Módulo 4 | En producción: modelo nuevo entrenado en Render en 111 s, con los mismos cortes e importancias que en local; consulta por punto probada |
 | Límite urbano municipal oficial | **Pendiente** |
 
 Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
@@ -241,7 +241,7 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados: 129 pruebas del backend (92 % de cobertura) y 6 del frontend (28 de noviembre de 2026); reglas SQL de acceso, rendimiento, variables y modelos; 22 de 22 verificaciones desde el navegador (27 de noviembre, módulos 1 y 2; aún no cubren el 3), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
+Resultados: 149 pruebas del backend (93 % de cobertura) y 6 del frontend (28 de noviembre de 2026); reglas SQL de acceso, rendimiento, variables, modelos y mapas; 22 de 22 verificaciones desde el navegador (27 de noviembre, módulos 1 y 2; aún no cubren el 3 ni el 4), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
 
 ## Límites conocidos
 

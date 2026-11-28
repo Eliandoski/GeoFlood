@@ -4,7 +4,7 @@ Fecha de verificación: 28 de noviembre de 2026. Base: ERS ISO/IEC/IEEE 29148:20
 
 **Estado:** *Implementado* = código y verificación ejecutada. *Parcial* = cubre una parte. *Sin verificar* = configurado, falta probarlo en la nube.
 
-En producción (Vercel, Render y Supabase) funcionan los módulos 1 y 2, incluidos el DEM y Sentinel-2 reales. El **módulo 3** se ejecutó en producción con datos reales.
+En producción (Vercel, Render y Supabase) funcionan los módulos 1 y 2, incluidos el DEM y Sentinel-2 reales. Los **módulos 3 y 4** se ejecutaron en producción con datos reales.
 
 Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supabase (transacción revertida) · **E** extremo a extremo en navegador, con API y worker locales contra Supabase real.
 
@@ -20,9 +20,9 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RF-006 Multicolinealidad | `geo/modeling.py`, tabla `model_variables` | U, ejecución local con datos reales | Implementado; ejecutado en producción |
 | RF-007 Entrenamiento espacial | `geo/modeling.py`, `training.py` | U (incluida la ausencia de fuga), ejecución local | Implementado; ejecutado en producción |
 | RF-008 Inferencia | `geo/modeling.py`, tabla `maps` | U, ejecución local | Implementado; ejecutado en producción |
-| RF-009 Clasificación Jenks | `geo/classify.py`, tabla `maps` | U (contra búsqueda exhaustiva), ejecución local | Implementado; falta verificar en producción |
-| RF-010 Explicabilidad | `geo/explain.py`, tabla `model_shap` | U (contra el cálculo directo), ejecución local | Implementado; falta verificar en producción |
-| RIE-UI-002 Gráficos SHAP | `components/Explanation.jsx` | Navegador con respuestas simuladas | Implementado; falta verificar en producción |
+| RF-009 Clasificación Jenks | `geo/classify.py`, tabla `maps` | U (contra búsqueda exhaustiva), ejecución local | Implementado; ejecutado en producción |
+| RF-010 Explicabilidad | `geo/explain.py`, tabla `model_shap` | U (contra el cálculo directo), ejecución local | Implementado; ejecutado en producción |
+| RIE-UI-002 Gráficos SHAP | `components/Explanation.jsx` | Navegador con respuestas simuladas y en la web publicada | Implementado; verificado en producción |
 | RNF-CAL-003 Cinco particiones sin fuga | `geo/modeling.py` | U, ejecución local | Implementado; ejecutado en producción |
 | RF-013 Autorización por roles | migraciones, `app/auth.py` | U, S, E (positivos y negativos) | Implementado |
 | RIE-UI-003 Errores sin resultados incompletos | cierre transaccional `complete_ingest` | U, E | Implementado |
@@ -31,7 +31,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RNF-BDD-002 PostGIS, GiST y objetos | migración `…0002` | S, E | Implementado |
 | RNF-BDD-003 Metadatos | `layer_versions`, `layer_assets` | E | Implementado |
 | RNF-CAL-005 JWT y RBAC | `app/auth.py`, RLS | U, S, E | Implementado |
-| RNF-CAL-006 Cobertura ≥ 80 % | `backend/tests` | 92 % del backend | Implementado en backend; el frontend no tiene medición |
+| RNF-CAL-006 Cobertura ≥ 80 % | `backend/tests` | 93 % del backend | Implementado en backend; el frontend no tiene medición |
 | RNF-OTR-004 Licencias | `license_terms`, obligatorias al importar datos reales y al publicar | U, S | Implementado |
 | RNF-OTR-005 Datos personales | vista pública sin cuentas ni atributos | S, E | Implementado |
 
@@ -52,7 +52,7 @@ Verificación: **U** pruebas unitarias · **S** prueba SQL en el proyecto Supaba
 | RNF-REN-001 Consulta < 1,5 s | Una página de geometrías tarda decenas de milisegundos en la base con 20 000 líneas; falta medir de extremo a extremo con la carga acordada |
 | RNF-CAL-002 Meta del modelo | **No se cumple:** AUC-ROC 0,652 y Brier 0,256 (meta ≥ 0,92 y ≤ 0,10). El sistema marca el modelo como no aceptado |
 | RNF-CAL-007 Reproducibilidad | Semilla, entradas, hiperparámetros, conjunto y modelos guardados; repetición idéntica en local y mismas métricas en Render. Sin DVC ni MLflow |
-| RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). El entrenamiento y la inferencia tardaron 72 s en Render |
+| RNF-REN-002 Proceso < 15 min | En Render, las diez variables sobre 195 824 celdas tardaron 127 s (27 de noviembre de 2026). Entrenamiento, inferencia, clases y SHAP tardaron 111 s en Render |
 | RNF-RES-001 Stack | Python 3.12, GDAL/Rasterio, GeoPandas, FastAPI, React y Leaflet; LightGBM añadido; SHAP con el TreeSHAP de LightGBM, sin la librería `shap` |
 | RNF-RES-002 Contenedores | `Dockerfile` con versiones fijadas; imagen construida y en ejecución en Render |
 | RNF-CAL-008 Portabilidad | Una sola imagen para Render y Cloud Run; verificada en Render, no en Cloud Run |
