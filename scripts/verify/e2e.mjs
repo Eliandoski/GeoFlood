@@ -184,7 +184,7 @@ try {
   await check('Capa inválida: se rechaza con la causa y no guarda geometrías', async () => {
     ids.invalid = await importLayer(page, { category: 'perimeter', name: 'Perímetro inválido', file: 'PRUEBA_invalida_autointerseccion.geojson', expected: 'invalid' })
     await visibleText(page, 'El archivo fue rechazado')
-    await visibleText(page, /Self-intersection/)
+    await visibleText(page, /se cruza consigo mismo/)
     const border = await page.getByRole('alert').first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth))
     assert.ok(border > 0, 'el aviso de rechazo debe verse como aviso (estilos presentes en la compilación)')
     assert.equal(await page.locator('.leaflet-container').count(), 0, 'no debe mostrar mapa de un archivo rechazado')

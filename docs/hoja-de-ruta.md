@@ -1,72 +1,47 @@
-# Hoja de ruta
+# Lo que falta
 
-Estado: el módulo 2 está **en producción**. El módulo 3 (fases 3 y 4) está **en producción**, entrena sin precipitación y [no alcanza la meta de la ERS](datos-geoespaciales.md). La fase 5 (clases y SHAP) está **en producción**, salvo su publicación en el visor, que corresponde con la fase 6 y sigue pendiente.
+Estado al 28 de noviembre de 2026: los cinco módulos y las funciones transversales de la ERS están **en producción**. Falta que el modelo alcance la calidad exigida, algunas verificaciones y gestiones que dependen del equipo. Detalle por requisito en [trazabilidad](trazabilidad.md).
 
-## Antes de empezar
+## 1. La calidad del modelo (lo principal)
 
-- Obtener el **límite urbano municipal oficial** (hoy la referencia es el área censal del INEC).
-- Reunir datos reales con condiciones de uso: DEM (ALOS PALSAR 12,5 m), Sentinel-1/2, precipitación, cauces, red vial e inventario histórico.
-- Ampliar el DEM **más allá del perímetro** (ver fase 2).
+El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0,10), así que no hay mapa que publicar. Cambiar parámetros hasta que la cifra suba no es una solución: invalida la evaluación. Lo que puede mejorarlo son los datos:
 
-## Fase 2 · Variables geoespaciales (RF-005)
+| Acción | Por qué |
+|---|---|
+| Pedir a la SGR registros posteriores a julio de 2023, con precisión y extensión | Hoy hay 75 celdas con registros, que además marcan el lugar reportado y no la zona inundada |
+| Revisar los puntos con personas que conozcan los barrios y levantar zonas que **no** se inundan | Que no haya registro no prueba que no se inunde |
+| Datos de alcantarillado y drenaje urbano | La mayoría de eventos se atribuyen a lluvias |
+| Precipitación (INAMHI) | Falta en el modelo; con estaciones lejanas aportaría poco detalle espacial |
+| Elevación más detallada y reciente | El DEM actual es de 2010, remuestreado y de uso restringido |
 
-Nuevo tipo de trabajo `features` en el mismo worker. Los 512 MB y 0,1 CPU de Render gratuito probablemente no alcancen para esta fase ni para el entrenamiento: habrá que usar un plan mayor, Cloud Run Jobs o un equipo de cómputo externo. Entradas: versiones concretas de capas válidas; salidas: capas derivadas versionadas sobre la cuadrícula de referencia.
+El [análisis sin variables de vías](datos-geoespaciales.md) sugiere que parte de la poca capacidad del modelo viene de dónde se reportan los eventos.
 
-| Variable | Cálculo | Notas |
-|---|---|---|
-| Elevación, pendiente | DEM | Acondicionar el DEM (relleno de depresiones) |
-| TWI | ln(a / tan β) | `a`: área de captación específica; fijar pendiente mínima |
-| SPI | a · tan β | Mismas condiciones que TWI |
-| NDVI | (B8 − B4) / (B8 + B4) | Registrar qué banda es cada una al importar |
-| NDBI | (B11 − B8) / (B11 + B8) | B11 es de 20 m |
-| Distancia a cauces y vías | **Implementado** | Ver datos geoespaciales |
-| Densidad de drenaje y vial | **Implementado** | Radio por validar |
-| Precipitación | Acumulados o máximos | Definir periodo con hidrología |
+Con los datos actuales no es razonable esperar 0,92. Conviene presentar el resultado como está y acordar con quien dirige el proyecto si la meta se mantiene.
 
-**Importante:** hoy los rásteres normalizados se recortan al perímetro. La acumulación de flujo, las distancias y las densidades necesitan datos de la cuenca aportante y de un margen exterior. Deben calcularse desde los **originales** (que se conservan) sobre una ventana ampliada y recortarse al final.
+## 2. Gestiones del equipo
 
-Ya existen las tablas de ejecuciones (`analysis_runs`, `run_inputs`, `run_variables`). Falta registrar el metadato de bandas por versión satelital.
+- Límite urbano municipal oficial (GAD de Esmeraldas).
+- Confirmar si las condiciones del DEM permiten alojarlo en la nube y publicar mapas derivados; alternativa: Copernicus DEM de 30 m.
+- Revisar las condiciones del área censal del INEC antes de publicarla.
+- Validar con hidrología el radio de densidad, la resolución hidrológica y el muestreo.
+- Registrar un proveedor OAuth2/OIDC si se exige (RF-015).
+- Acordar carga de referencia, periodo de disponibilidad, frecuencia de respaldo y protocolo de usabilidad.
 
-Aceptación: comparar cada variable con un cálculo de referencia en QGIS o SAGA.
+## 3. Verificaciones pendientes
 
-## Fase 3 · Etiquetas históricas
+- Comparar las variables con QGIS o SAGA (RF-005).
+- Importar Sentinel-1 y un ráster de precipitación reales (RF-001).
+- Abrir WMS, WFS y las exportaciones en QGIS.
+- Probar en teléfonos y otros navegadores.
+- Prueba de usabilidad con analistas.
+- Restaurar un respaldo en un segundo proyecto.
+- Medir la disponibilidad.
 
-1. Exigir en el inventario fecha del evento, fuente y precisión posicional.
-2. Revisar duplicados y eventos fuera del perímetro.
-3. Convertir a celdas positivas en la cuadrícula.
-4. Definir las **no inundadas**: criterio de muestreo, distancia de exclusión alrededor de los positivos y proporción de clases. Es la decisión que más condiciona las métricas: debe aprobarla el equipo de hidrología y quedar registrada.
-5. Versionar el conjunto de entrenamiento (celdas, variables, etiqueta, bloque y semilla).
+## 4. Mejoras posibles
 
-## Fase 4 · Modelo (RF-006 a RF-008)
-
-- **VIF** antes de entrenar; umbral configurable (a validar, p. ejemplo 5 o 10) y registro de las variables excluidas.
-- **LightGBM** con **cinco particiones espaciales**:
-  - bloques definidos según el alcance de la autocorrelación espacial (variograma);
-  - `GroupKFold` por bloque, con franja de separación entre entrenamiento y evaluación;
-  - VIF, selección de hiperparámetros y calibración ajustados solo con los datos de entrenamiento de cada partición, para evitar fugas.
-- Métricas por partición y agregadas: AUC-ROC y Brier, además de la proporción de clases.
-- Meta de la ERS (RNF-CAL-002): AUC-ROC ≥ 0,92 y Brier ≤ 0,10 en bloques independientes. Es una **meta por comprobar**; si no se alcanza, el modelo no se acepta y no se ajusta la evaluación para lograrla.
-- Reproducibilidad (RNF-CAL-007): semilla fija, versiones de datos e hiperparámetros; MLflow o DVC.
-- Inferencia: probabilidad entre 0 y 1 en las celdas válidas, NoData en el resto.
-
-Tablas nuevas: `models`, `model_metrics`, `maps`.
-
-## Fase 5 · Mapas y explicación (RF-009, RF-010)
-
-- Mapa de probabilidad continua (GeoTIFF optimizado para la nube).
-- Cinco clases con **Jenks** (muy baja, baja, media, alta, muy alta), guardando los cortes junto al mapa. Si se comparan versiones, indicar que los cortes cambian.
-- **SHAP** con `TreeExplainer`: importancia global y contribuciones por celda consultada, asociadas al modelo y la ejecución. Aclarar que explican al modelo, no demuestran causalidad.
-- Publicación: decidir entre teselas ráster generadas en el job o polígonos por clase; leyenda de cinco clases, fecha y versión del modelo en el visor.
-
-## Fase 6 · Consulta, exportación y operación
-
-- Reportes y exportación GeoTIFF y GeoJSON (RF-012).
-- WMS/WFS (RIE-SW-002, RNF-RES-003): evaluar GeoServer o `pg_featureserv` con un servicio de teselas.
-- Pantalla de cuentas y de bitácora (RF-014, RF-016).
-- Respaldo y restauración probados de base y Storage (RNF-BDD-004).
-- Medición de rendimiento y disponibilidad con condiciones acordadas.
-- Limpieza de derivados huérfanos y alertas de trabajos fallidos.
-
-## Decisiones pendientes
-
-Fuentes y calidad de los datos originales, umbral de VIF, tamaño de bloque, muestreo de celdas no inundadas, hardware y carga de referencia, periodicidad de actualización, respaldo y retención, y condiciones de publicación.
+- Preparar los polígonos del mapa durante el entrenamiento, para que WFS y GeoJSON respondan al instante.
+- `GetFeatureInfo` en WMS.
+- Registro de experimentos con MLflow o DVC.
+- Extremo a extremo automático de los módulos 3 a 5.
+- Recuperación de contraseña por correo (requiere servidor SMTP).
+- Limpieza de derivados sin registro.

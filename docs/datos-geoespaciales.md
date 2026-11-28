@@ -212,6 +212,27 @@ En las 167 589 celdas, el cálculo agrupado difiere del directo en menos de 1e-1
 
 **Advertencia de interpretación:** las dos variables viales suman el 36,6 % y estar junto a una vía sube la puntuación. Es compatible con un **sesgo de reporte** (se registran más eventos donde hay gente y acceso) más que con una causa física; no se ha comprobado. El modelo, además, no está aceptado.
 
+### Análisis adicional: sin variables de vías
+
+Declarado como análisis complementario; **no sustituye al resultado principal**. Mismas entradas, parámetros y semilla, retirando la capa de red vial del cálculo (modelo 3, `9a5f5067-8482-4ee1-bb83-5b7a2627ea03`).
+
+| | Principal (modelo 2) | Sin vías (modelo 3) |
+|---|---:|---:|
+| Variables en el modelo | 9 | 7 |
+| AUC-ROC medio (rango) | 0,652 (0,543 a 0,743) | 0,587 (0,527 a 0,665) |
+| Brier medio | 0,256 | 0,282 |
+| AUC por partición | 0,77 · 0,58 · 0,61 · 0,71 · 0,62 | 0,67 · 0,65 · 0,58 · 0,59 · 0,55 |
+| Mayor peso SHAP | distancia a vías 23 %, elevación 22 %, densidad vial 13 % | elevación 27 %, NDVI 21 %, distancia a cauces 16 % |
+
+Sin las variables viales el modelo discrimina menos y queda cerca del azar. Parte de la capacidad del modelo principal viene de la cercanía a las vías, lo que es compatible con un sesgo de reporte. No es una prueba: los rangos se solapan y no se hizo un contraste estadístico.
+
+## Publicación y exportación (RF-011, RF-012)
+
+- Se publica un modelo solo si cumple la meta, es de datos reales, tiene sus clases y todas sus fuentes registran condiciones de uso. Lo impide la base.
+- El visor público muestra las cinco clases con filtro por clase, fecha, métricas y fuentes. Solo la imagen del mapa publicado es legible sin cuenta.
+- Exportación para el equipo: GeoTIFF (probabilidad y clases), GeoJSON (un polígono por zona continua de la misma clase, con su área) y un reporte imprimible con fecha, área y versión del modelo.
+- WMS y WFS: ver [operación](operacion.md).
+
 ## Versiones nativas
 
 | Componente | En el contenedor |

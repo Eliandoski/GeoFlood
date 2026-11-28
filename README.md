@@ -1,25 +1,24 @@
 # GeoFlood-AI
 
-Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Implementa el **módulo 1: gestión de datos geoespaciales** y el **módulo 2: variables geoespaciales** (elevación, pendiente, TWI, SPI, NDVI, NDBI, distancias y densidades). El **módulo 3: análisis predictivo** (VIF, LightGBM con cinco particiones espaciales e inferencia) está en producción.
+Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Cubre los cinco módulos de la ERS: datos geoespaciales, variables, análisis predictivo, mapas y explicación, y visor con exportación, además de cuentas, bitácora, WMS/WFS y respaldo.
 
-Todavía **no publica mapas de susceptibilidad**: el primer modelo con datos reales no alcanza la meta de la ERS. No hace monitoreo en tiempo real ni emite alertas oficiales.
+**El modelo con datos reales no alcanza la calidad exigida** (AUC-ROC 0,652; se pide 0,92), por lo que **no hay ningún mapa publicado**. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
 ## Estado
 
-| Parte | Estado |
+| Parte | Estado (28 de noviembre de 2026) |
 |---|---|
-| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | Aplicado (7 migraciones); registro público desactivado |
-| Visor en Vercel | Publicado: <https://geoflood-esmeraldas.vercel.app> |
-| API y procesamiento en Render (plan gratuito) | Publicado: <https://geoflood-api-cup5.onrender.com> (`/health`, versiones nativas, sesión obligatoria y CORS verificados) |
-| Google Cloud Run | Alternativa configurada, **no se usa**: exige cuenta de facturación |
-| Flujo navegador → API → worker → PostGIS → mapa | **Verificado en producción** (Vercel, Render y Supabase) con el perímetro sintético: 11 s de espera y 4,4 s de proceso con el servicio ya activo. La batería completa de 21 verificaciones se ejecutó en local, antes de la cola de trabajos |
-| Imagen de Docker | Construida en Render con las versiones de GDAL, PROJ y GEOS fijadas |
-| Datos reales | Área censal del INEC, cauces y vías de OpenStreetMap e inundaciones de la SGR ([fuentes](docs/fuentes-de-datos.md)) |
-| Módulo 3 | En producción; entrenado en Render en 72 s con las mismas métricas que en local. Resultado: AUC-ROC 0,652 y Brier 0,256 ([detalle](docs/datos-geoespaciales.md)) |
-| Módulo 4 | En producción: modelo nuevo entrenado en Render en 111 s, con los mismos cortes e importancias que en local; consulta por punto probada |
+| Base de datos, RLS y Storage en Supabase (`hulhpvgkhwbatlmzwlof`) | En producción (10 migraciones); registro público desactivado |
+| Visor y panel en Vercel | <https://geoflood-esmeraldas.vercel.app> |
+| API, procesamiento, WMS y WFS en Render (gratuito) | <https://geoflood-api-cup5.onrender.com> |
+| Módulos 1 y 2 | En producción con datos reales ([fuentes](docs/fuentes-de-datos.md)); 10 variables en 127 s |
+| Módulos 3 y 4 | En producción; modelo, clases Jenks y SHAP en unos 2 minutos. **No aceptado** |
+| Módulo 5 | En producción: publicación (bloqueada para modelos no aceptados), visor con filtros, GeoTIFF, GeoJSON y reporte |
+| Transversal | Cuentas y roles, bitácora, incidentes, respaldo con restauración de ensayo |
+| Requisitos | 32 cumplen, 13 parciales, 1 no cumple, 2 pendientes ([trazabilidad](docs/trazabilidad.md)) |
 | Límite urbano municipal oficial | **Pendiente** |
 
-Detalle por requisito: [docs/trazabilidad.md](docs/trazabilidad.md).
+[Operación](docs/operacion.md) · [Lo que falta](docs/hoja-de-ruta.md)
 
 ## Arquitectura
 
@@ -33,11 +32,13 @@ Navegador (Vercel: React + Vite + Tailwind + Leaflet)
  │                                                          │ descarga, valida, normaliza
  │                                                          ▼
  └─ 5. Lee estado, metadatos y geometrías ◄────── PostgreSQL + PostGIS (RLS)
+
+Visitantes y programas SIG ──► visor público, WMS y WFS (solo lo publicado)
 ```
 
 - El navegador **solo lee** de la base. Toda escritura pasa por funciones SQL que ejecuta el backend y que vuelven a comprobar el permiso de la persona.
 - La clave secreta de Supabase existe únicamente en el entorno del backend (Render).
-- El visor público usa dos funciones que devuelven solo capas publicadas, sin atributos de origen ni datos de cuentas.
+- El visor público usa funciones que devuelven solo lo publicado, sin atributos de origen ni datos de cuentas.
 
 **Cambio respecto al diseño inicial:** se preveía Google Cloud Run (servicio y Jobs). Como exige una cuenta de facturación, la API y el procesamiento se alojan en Render con el mismo `Dockerfile`. El modo se elige con `JOB_RUNNER` (`local` o `cloudrun`).
 
@@ -52,7 +53,9 @@ Navegador (Vercel: React + Vite + Tailwind + Leaflet)
 | `deploy/` | Despliegue alternativo en Cloud Run |
 | `samples/` | Archivos **sintéticos** para probar desde el navegador |
 | `scripts/verify/` | Verificación de extremo a extremo |
-| `docs/` | Datos geoespaciales, trazabilidad y hoja de ruta |
+| `scripts/respaldo/` | Respaldo y restauración |
+| `scripts/datos/` | Descarga de datos abiertos |
+| `docs/` | Datos, operación, trazabilidad y pendientes |
 
 Variables de entorno: [.env.example](.env.example).
 
@@ -75,24 +78,17 @@ La pestaña **Actions** ejecutará las pruebas, construirá la imagen y arrancar
 
 ### 2. Supabase
 
-El proyecto **GeoFlood** ya tiene las migraciones aplicadas (en otro proyecto, ejecuta también `supabase/tests/reglas_variables.sql`). Falta, en el panel de Supabase:
+El proyecto **GeoFlood** ya tiene las migraciones aplicadas. En un proyecto nuevo, en el panel de Supabase:
 
-1. **Desactivar el registro público:** Authentication → Sign In / Providers → desactiva *Allow new users to sign up*. Una cuenta sin rol no puede ver nada, pero conviene que solo la administración cree cuentas.
-2. **Crear tu cuenta:** Authentication → Users → *Add user* (marca *Auto Confirm User*).
-3. **Asignar un rol:** SQL Editor:
+1. **Desactivar el registro público:** Authentication → Sign In / Providers → desactiva *Allow new users to sign up*.
+2. **Crear la primera cuenta:** Authentication → Users → *Add user* (marca *Auto Confirm User*).
+3. **Hacerla administradora:** SQL Editor:
 
    ```sql
    select public.grant_role('correo@ejemplo.com', 'admin');
    ```
 
-| Rol | Ver capas | Importar | Procesar | Publicar | Bitácora | Cuentas |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| `admin` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `data_admin` | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| `analyst` | ✓ | ✓ | ✓ | | | |
-| `risk_manager`, `planner` | ✓ | | | | | |
-
-Para retirar un rol: `select public.revoke_role('correo@ejemplo.com', 'analyst');`. Para desactivar una cuenta por completo: `update public.profiles set is_active = false where user_id = '<uuid>';`.
+Las demás cuentas se crean y administran desde el panel (**Cuenta → Cuentas y roles**). Roles y permisos: [operación](docs/operacion.md).
 
 <details>
 <summary>Aplicar las migraciones en otro proyecto Supabase</summary>
@@ -212,9 +208,9 @@ En el panel, **Variables** → elige las entradas (elevación, imagen Sentinel-2
 
 1. Importa la capa SCL de Sentinel-2 como **Máscara de agua** (agua = clase 6; también admite una máscara binaria con agua = 1).
 2. En **Modelo**, elige el cálculo de variables, el inventario, la máscara y los cauces. Los parámetros iniciales se fijaron antes de entrenar; no los cambies solo para mejorar las métricas.
-3. **Entrenar modelo** (permiso `layers.process`). Se muestran AUC-ROC y Brier por partición, VIF, mapa de probabilidad relativa y archivos reproducibles.
-4. El entrenamiento genera también las **cinco clases Jenks** y la **explicación SHAP**: importancia de cada variable, efecto según su valor y, tocando el mapa, la explicación de un punto.
-5. Si no cumple AUC-ROC ≥ 0,92 y Brier ≤ 0,10 queda como **no aceptado**. Los mapas del modelo todavía no se pueden publicar en el visor.
+3. **Entrenar modelo** (permiso `layers.process`): AUC-ROC y Brier por partición espacial, VIF, probabilidad relativa, cinco clases Jenks, explicación SHAP (también tocando el mapa) y archivos reproducibles.
+4. Desde el detalle: **reporte** imprimible, **GeoJSON** y GeoTIFF.
+5. **Publicar en el visor** solo está disponible si cumple AUC-ROC ≥ 0,92 y Brier ≤ 0,10.
 
 ## Verificación
 
@@ -241,23 +237,25 @@ npm run e2e && python check_outputs.py salida
 node visor.mjs
 ```
 
-Resultados: 149 pruebas del backend (93 % de cobertura) y 6 del frontend (28 de noviembre de 2026); reglas SQL de acceso, rendimiento, variables, modelos y mapas; 22 de 22 verificaciones desde el navegador (27 de noviembre, módulos 1 y 2; aún no cubren el 3 ni el 4), con API y worker locales contra el Supabase real. En producción (Render), las diez variables se calcularon con datos reales en 127 s, con las mismas medianas que en local.
+Resultados del 28 de noviembre de 2026: 212 pruebas del backend (94 % de cobertura) y 9 del frontend; 8 pruebas SQL en el proyecto (revertidas); 22 de 22 verificaciones desde el navegador (módulos 1, 2 y accesos), con API y worker locales contra el Supabase real; y comprobación en producción de modelos, clases, explicación, cuentas, bitácora, exportación y latencias ([trazabilidad](docs/trazabilidad.md)).
 
 ## Límites conocidos
 
 - En Render gratuito: archivos de hasta **25 MB**, **15 000 entidades** por capa vectorial, rásteres de hasta **10 millones de valores** (ancho × alto × bandas) y cuadrículas de hasta 4 millones de celdas. Recorta las escenas satelitales al área de estudio.
 - Estos límites se midieron en Windows: el caso más pesado usó unos 330 MB en el proceso de trabajo, más unos 60 MB de la API. Falta confirmarlo en Render.
 - En Cloud Run pueden subirse hasta 50 MB y 50 000 entidades (variables `MAX_*` y `VITE_MAX_UPLOAD_MB`).
-- En el visor público solo se publican capas **vectoriales**; los rásteres se descargan desde el panel.
-- Las cuentas y los roles se gestionan desde Supabase; aún no hay pantalla de administración.
-- No hay respaldo automatizado ni restauración probada de capas y metadatos.
+- El público solo ve capas vectoriales y el mapa de un modelo aceptado; los GeoTIFF se descargan desde el panel.
+- Tras 15 minutos sin visitas, la primera solicitud tarda alrededor de un minuto. La disponibilidad no está garantizada.
+- El respaldo es manual ([operación](docs/operacion.md)).
+- No hay proveedor OIDC externo ni recuperación de contraseña por correo.
 - Un trabajo interrumpido puede reintentarse desde el panel y puede dejar archivos derivados sin registro en `processed/`.
 
 ## Documentación
 
-- [Datos geoespaciales: validaciones, cuadrícula, remuestreo, variables y modelo](docs/datos-geoespaciales.md)
+- [Datos geoespaciales: validaciones, cuadrícula, variables, modelo, clases y exportación](docs/datos-geoespaciales.md)
 - [Fuentes de datos: qué se descargó, de dónde y con qué condiciones](docs/fuentes-de-datos.md)
-- [Trazabilidad de requisitos](docs/trazabilidad.md)
-- [Hoja de ruta: variables, LightGBM, Jenks y SHAP](docs/hoja-de-ruta.md)
+- [Operación: cuentas, publicación, WMS/WFS, respaldo e incidentes](docs/operacion.md)
+- [Trazabilidad y aceptación](docs/trazabilidad.md)
+- [Lo que falta](docs/hoja-de-ruta.md)
 
 La interfaz reutiliza el sistema visual y los componentes generales de *Alertas Esmeraldas*.
