@@ -81,7 +81,7 @@ No se midió WMS GetMap en producción (no hay nada publicado).
 | CP-030 | RNF-RES-002 Contenedores | Cumple | Imagen con versiones fijadas y comprobadas al construir |
 | CP-031 | RNF-RES-003 Interoperabilidad | Parcial | WMS 1.3.0/1.1.1 y WFS 2.0 básicos, GeoPackage. Sin `GetFeatureInfo` ni filtros OGC; no se pasó una batería de conformidad |
 | CP-032 | RNF-CAL-001 100 % de RF | Parcial | RF-001, 005, 011 y 015 incompletos |
-| CP-033 | RNF-CAL-002 AUC ≥ 0,92, Brier ≤ 0,10 | **No cumple** | AUC-ROC **0,652**, Brier **0,256** (referencia sin información: 0,25). El sistema lo marca como no aceptado y no permite publicarlo |
+| CP-033 | RNF-CAL-002 AUC ≥ 0,92, Brier ≤ 0,10 | **No cumple** | Sobre el límite PUGS 2024: AUC-ROC **0,772**, Brier **0,200** (referencia sin información: 0,25); sobre el área censal fue 0,652 y 0,256, [no comparable](limite-urbano.md#la-subida-no-demuestra-un-modelo-mejor). El sistema lo marca como no aceptado y no permite publicarlo |
 | CP-034 | RNF-CAL-003 Sin fuga | Cumple | U, P |
 | CP-035 | RNF-CAL-004 Disponibilidad ≥ 99,5 % | Pendiente | No medida; el plan gratuito no la garantiza |
 | CP-036 | RNF-CAL-005 JWT y RBAC | Cumple | U, S, E, P |

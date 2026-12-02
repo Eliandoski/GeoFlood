@@ -30,6 +30,8 @@ La fecha del perímetro es la de publicación del archivo del INEC; la del inven
 
 **Límite municipal oficial: no se obtuvo.** La ordenanza que aprueba el PDOT y el PUGS 2021 del cantón Esmeraldas indica en su artículo 24 que el anexo *b)* contiene los «mapas con la definición de los límites urbanos actuales», pero ese anexo no está en el PDF publicado.
 
+La reforma PUGS 2024 sí incluye una tabla de coordenadas. Con ella se hizo una [reconstrucción del límite urbano](limite-urbano.md) (2 de diciembre de 2026), pendiente de que el GAD confirme el sistema de referencia. Se importó en producción y es el perímetro de referencia, con variables y un modelo nuevos calculados sobre él.
+
 **Alternativa obtenida: área urbana censal del INEC.**
 
 - Origen: [CapaSectores.zip](https://www.ecuadorencifras.gob.ec/documentos/web-inec/capa/CapaSectores.zip), sectores censales anonimizados con indicadores del Censo 2022 (CRS original EPSG:32717).

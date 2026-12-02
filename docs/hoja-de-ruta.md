@@ -18,9 +18,11 @@ El [análisis sin variables de vías](datos-geoespaciales.md) sugiere que parte 
 
 Con los datos actuales no es razonable esperar 0,92. Conviene presentar el resultado como está y acordar con quien dirige el proyecto si la meta se mantiene.
 
+Actualización del 2 de diciembre: sobre el [límite PUGS 2024](limite-urbano.md) el modelo da AUC-ROC 0,772 y Brier 0,200. Sigue sin cumplir, y la subida se debe en buena parte al cambio de área. Las cifras anteriores de este apartado son del área censal.
+
 ## 2. Gestiones del equipo
 
-- Límite urbano municipal oficial (GAD de Esmeraldas).
+- Confirmar con el GAD el sistema de referencia y las superficies del [límite PUGS 2024](limite-urbano.md), y pedir la capa oficial.
 - Confirmar si las condiciones del DEM permiten alojarlo en la nube y publicar mapas derivados; alternativa: Copernicus DEM de 30 m.
 - Revisar las condiciones del área censal del INEC antes de publicarla.
 - Validar con hidrología el radio de densidad, la resolución hidrológica y el muestreo.

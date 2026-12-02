@@ -2,6 +2,7 @@
 
 Uso: descargar_osm.py <carpeta_respuestas_crudas> <carpeta_salida> <perímetro.geojson> [vias|cauces]
 Solo envía al servicio el rectángulo de coordenadas de la zona.
+Si la carpeta de respuestas crudas ya tiene `<nombre>.json`, la procesa sin volver a descargar.
 """
 
 import json
@@ -9,7 +10,6 @@ import sys
 from datetime import date
 from pathlib import Path
 
-import httpx
 import shapely
 from shapely.geometry import LineString, shape
 from shapely.ops import polygonize, unary_union
@@ -43,6 +43,15 @@ QUERIES = {
 
 def fetch(name: str, query: str) -> dict:
     import time
+
+    saved = RAW / f"{name}.json"
+    if saved.exists():
+        document = json.loads(saved.read_bytes())
+        stamp = document["osm3s"]["timestamp_osm_base"]
+        print(f"{name}: respuesta ya descargada, {len(document['elements'])} elementos; datos al {stamp}")
+        return document
+
+    import httpx
 
     last = None
     for attempt in range(6):
