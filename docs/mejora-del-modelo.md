@@ -318,6 +318,11 @@ Van cinco intentos con los datos disponibles y ninguno mejoró el modelo de form
 
 - Copernicus EMS, EMSR870 (marzo de 2026): la zona de Esmeraldas figura sin producto entregado («Because of remote sensing limitations»); no hay polígono. Las activaciones de noviembre (EMSR936 y EMSR937) son de Guayas y Los Ríos.
 - Informes de situación de la SGR, Nro. 31 a 38 (julio a septiembre de 2023): acumulan el mismo evento del 3 al 16 de junio de 2023, que el inventario ya contiene; no traen sectores nuevos ni coordenadas. No hay eventos posteriores a julio de 2023.
+- Imágenes ópticas Sentinel-2 (Planetary Computer, 22 de octubre y 21, 24 y 29 de noviembre de 2026): sobre el área del modelo la nube y la sombra cubren entre el 84 % y el 100 % de las celdas en las cuatro fechas, incluida la imagen que el catálogo marca con 9 % de nubes (esa cifra es de toda la tesela). No se calculó ninguna inundación.
+- ECU 911, base de emergencias (datos abiertos, hasta octubre de 2026): solo trae provincia, cantón y parroquia, sin coordenadas; en la parroquia Esmeraldas hay 1 llamada de inundación en septiembre y ninguna en octubre.
+- Informes de situación por lluvias de la SGR de 2025 (por ejemplo el Nro. 26): describen desbordes por parroquia y «varios recintos», sin lugares ubicables en la ciudad; en la parroquia Esmeraldas registran 1 familia afectada.
+- Disertación de la PUCE (2019): amenaza por análisis multicriterio, a escala 1:400 000 y por parroquia; es un modelo y no observaciones, por lo que no sirve como etiqueta.
+- HDX: los productos de inundación recientes son EMSR936 (Guayas) y el de ADAM de marzo de 2025 (otra zona); ninguno cubre Esmeraldas.
 - Prensa de septiembre a diciembre de 2026: nombra barrios, sin coordenadas ni mapas; seis son ubicables e independientes (sección 9).
 
 El siguiente paso útil sigue siendo **cambiar las etiquetas** con información que solo tienen el GAD, Bomberos o la SGR:
