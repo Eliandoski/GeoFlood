@@ -22,7 +22,7 @@ En el panel: **Cuenta → Cuentas y roles** (rol `admin`).
 
 1. **Importar** el perímetro y las capas, con su fuente y condiciones de uso.
 2. **Variables:** calcular sobre la cuadrícula vigente.
-3. **Modelo:** entrenar. Revisar AUC-ROC, Brier, particiones, VIF y SHAP.
+3. **Modelo:** entrenar (los modelos nuevos usan el perfil de hiperparámetros regularizado). Revisar AUC-ROC, Brier, particiones, VIF y SHAP. El Brier de la población es una métrica adicional y no cambia la aceptación.
 4. **Reporte** y **GeoJSON** desde el detalle del modelo.
 5. **Publicar en el visor**, solo si el modelo está aceptado.
 
@@ -92,7 +92,7 @@ Se usa Supabase Auth con JWT firmados (ES256) que la API verifica con las claves
 
 ## Registro de experimentos
 
-`GET /v1/experiments` (permiso de lectura, con sesión) devuelve una fila por modelo terminado, del más reciente al más antiguo, hasta 200: AUC-ROC y Brier (media, desviación, mínimo y máximo), si se aceptó, registros y celdas usados, semilla, tamaño de bloque, franja, exclusión, razón de negativos, repeticiones, umbral VIF, variables incluidas y excluidas (con el motivo), versiones de capa de entrada y versiones de GeoFlood y LightGBM. Con `?format=csv` se descarga para abrirlo en una hoja de cálculo (UTF-8 con BOM). No guarda nada nuevo: reúne lo que cada entrenamiento ya registra. No sustituye a DVC o MLflow en lo que estos añaden (versionar archivos grandes, interfaz propia), que exigirían un servicio y un almacenamiento aparte.
+`GET /v1/experiments` (permiso de lectura, con sesión) devuelve una fila por modelo terminado, del más reciente al más antiguo, hasta 200: AUC-ROC y Brier (media, desviación, mínimo y máximo), el Brier a la prevalencia de la población con su habilidad (métrica adicional que no decide la aceptación), el perfil de hiperparámetros, si se aceptó, registros y celdas usados, semilla, tamaño de bloque, franja, exclusión, razón de negativos, repeticiones, umbral VIF, variables incluidas y excluidas (con el motivo), versiones de capa de entrada y versiones de GeoFlood y LightGBM. Con `?format=csv` se descarga para abrirlo en una hoja de cálculo (UTF-8 con BOM). No guarda nada nuevo: reúne lo que cada entrenamiento ya registra. No sustituye a DVC o MLflow en lo que estos añaden (versionar archivos grandes, interfaz propia), que exigirían un servicio y un almacenamiento aparte.
 
 ## Archivos derivados sin registro
 

@@ -23,6 +23,8 @@ MODEL = {
     "summary": {
         "auc": {"mean": 0.7723, "std": 0.0284, "min": 0.719, "max": 0.8232},
         "brier": {"mean": 0.2003, "std": 0.0152},
+        "population_brier": {"brier": {"mean": 0.0004}, "skill": {"mean": 0.35}},
+        "profile": "standard",
         "records": {"used": 92, "records": 123},
         "valid_cells": 245644,
         "target": {"met": False},
@@ -45,6 +47,7 @@ def test_a_model_becomes_one_flat_comparable_row():
     assert set(row) == set(HEADER)
     assert (row["numero"], row["aceptado"], row["auc_media"], row["brier_media"]) == (3, False, 0.7723, 0.2003)
     assert (row["registros_usados"], row["registros_totales"], row["celdas_validas"]) == (92, 123, 245644)
+    assert (row["brier_poblacion"], row["habilidad_brier"], row["perfil"]) == (0.0004, 0.35, "standard")
     assert (row["semilla"], row["bloque_m"], row["franja_m"], row["exclusion_m"]) == (42, 1000, 250, 200)
     assert row["variables_incluidas"] == ["dist_vias", "elevacion"]
     assert row["variables_excluidas"] == ["ndbi (collinear)"]

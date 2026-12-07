@@ -56,7 +56,7 @@ class Booster:
 
 
 def lightgbm_with(extra: dict):
-    def train(matrix, labels, names, seed):
+    def train(matrix, labels, names, seed, profile=None):
         data = lgb.Dataset(matrix, label=labels, feature_name=names, free_raw_data=True)
         return lgb.train(
             BASE_PARAMS | extra | {"seed": seed}, data, num_boost_round=modeling.ROUNDS
@@ -65,7 +65,7 @@ def lightgbm_with(extra: dict):
     return train
 
 
-def logistic(matrix, labels, names, seed):
+def logistic(matrix, labels, names, seed, profile=None):
     mean, std = matrix.mean(axis=0), matrix.std(axis=0)
     std[std == 0] = 1.0
     z = (matrix - mean) / std
@@ -148,7 +148,7 @@ def main() -> None:
     for label, (train, predict) in VARIANTS.items():
         modeling._train, modeling._predict = train, predict
         result = modeling.train_susceptibility(
-            spec, stack, valid, water, records, modeling.Options()
+            spec, stack, valid, water, records, modeling.Options(profile="standard")
         )
         pooled = [m for m in result["metrics"] if m["scope"] == "pooled"]
         runs[label] = {"summary": result["summary"], "pooled": pooled}

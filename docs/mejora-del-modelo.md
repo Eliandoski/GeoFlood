@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 12). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 13). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -310,7 +310,37 @@ AUC por partición (1 a 5): A 0,742 · 0,679 · 0,826 · 0,844 · 0,804; B 0,779
 
 Código: [guion del análisis](../scripts/analisis/algoritmos.py).
 
-## 12. Qué hacer después
+## 12. Perfil regularizado y Brier a la prevalencia de la población
+
+Decidido el 7 de diciembre de 2026, **después** de la sección 11. No es un análisis de hipótesis: es una decisión de operación y una métrica adicional, descritas aquí para que no se confundan con una mejora probada.
+
+### Perfil de hiperparámetros
+
+Los modelos nuevos se entrenan con el perfil **regularizado** de la sección 11 (4 hojas, profundidad 2, mínimo 20 datos por hoja, lambda_l2 10). Razones y límites:
+
+- En la comparación declarada superó al perfil anterior en los 10 sorteos (AUC 0,788 frente a 0,772; Brier 0,185 frente a 0,200), pero por **+0,016**, la mitad del umbral fijado de antemano. **No es una mejora demostrada.** Se adopta porque no empeora, usa árboles más pequeños con pocas celdas positivas y no cuesta nada.
+- Los modelos anteriores siguen siendo los de la base de datos y no cambian. Cada modelo nuevo guarda en su resumen el perfil y los valores con que se entrenó, y el registro de experimentos muestra la columna `perfil`.
+- El perfil anterior sigue disponible en el código (`standard`) para reproducir los análisis de las secciones 7 a 11, que lo fijan de forma explícita.
+- No cambia la meta ni la regla de aceptación.
+
+### Brier a la prevalencia de la población (métrica adicional)
+
+**Qué es.** La muestra de entrenamiento y validación tiene una celda no inundada por cada inundada, y el Brier de 0,200 está en esa escala. Esta métrica corrige las probabilidades al cambio de prevalencia (sumando log(π/(1−π)) − log(s/(1−s)) al logit) y hace que cada celda no inundada pese lo que representa de las celdas candidatas. La prevalencia π es la de **celdas con registro** (77 de unas 203 000 celdas candidatas), es decir, un **límite inferior**: la prevalencia real de inundación es desconocida porque no todo se registra.
+
+**Resultado** (mismos datos, particiones y sorteos del modelo 3; descriptivo, una ejecución):
+
+| Perfil | AUC | Brier de la muestra (sin información: 0,25) | Brier de la población | Referencia sin información | Habilidad |
+|---|---:|---:|---:|---:|---:|
+| Estándar | 0,772 | 0,200 | 0,000400 | 0,000378 | −0,004 |
+| Regularizado | 0,788 | 0,185 | 0,000400 | 0,000378 | +0,001 |
+
+**Lectura.** A esa prevalencia el Brier es de unas cuatro diezmilésimas, **muy por debajo de 0,10**, pero **no se debe leer como que el modelo cumple**: quien predice siempre la prevalencia obtiene 0,000378. La habilidad (1 − Brier/referencia) es cercana a 0: a la escala de la población, el modelo no es mejor que no saber nada. Las falsas alarmas sobre cientos de miles de celdas no inundadas pesan tanto como los aciertos sobre 77 positivas. El AUC de 0,77 indica que ordena razonablemente las celdas, pero sus probabilidades no sirven como frecuencias absolutas, como ya advierte el aviso de «probabilidad relativa».
+
+**Cómo se reporta.** Como métrica adicional en el detalle del modelo y en el registro de experimentos (`brier_poblacion`, `habilidad_brier`), siempre junto a su referencia. **No decide la aceptación**, que sigue siendo AUC ≥ 0,92 y Brier ≤ 0,10 de la muestra. Usarla para declarar que se cumple el Brier de la ERS sería engañoso: el 0,10 solo es exigente para la muestra 1:1.
+
+Código: [`brier_poblacion.py`](../scripts/analisis/brier_poblacion.py) y `population_brier` en [`modeling.py`](../backend/app/geo/modeling.py).
+
+## 13. Qué hacer después
 
 Van cinco intentos con los datos disponibles y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1 y tres algoritmos más regularizados (secciones 7 a 11). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
 

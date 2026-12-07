@@ -46,6 +46,14 @@ PARAMS = {
     "verbosity": -1,
 }
 
+# Perfiles de hiperparámetros. «standard» es el de los modelos 1 a 3; «regularized» tiene árboles más pequeños y
+# más penalización: en la comparación declarada (docs/mejora-del-modelo.md, sección 11) dio +0,016 de AUC en
+# 10 de 10 sorteos, sin llegar al umbral de mejora fijado de antemano.
+PROFILES = {
+    "standard": PARAMS,
+    "regularized": PARAMS | {"num_leaves": 4, "max_depth": 2, "min_data_in_leaf": 20, "lambda_l2": 10.0},
+}
+
 
 @dataclass(frozen=True)
 class Options:
@@ -56,6 +64,7 @@ class Options:
     negative_ratio: int = 1
     repetitions: int = 10
     seed: int = 42
+    profile: str = "standard"
 
 
 # -- Agua ---------------------------------------------------------------------
@@ -264,6 +273,29 @@ def brier(labels: np.ndarray, scores: np.ndarray) -> float:
     return float(np.mean((scores - labels) ** 2))
 
 
+def population_brier(labels: np.ndarray, scores: np.ndarray, candidates: int) -> dict:
+    """Brier a la prevalencia de la población evaluada (métrica adicional; no decide la aceptación).
+
+    La muestra tiene una celda no inundada por cada inundada (o las que fije `negative_ratio`), así que la
+    probabilidad del modelo está en esa escala. Se corrige con el cambio de prevalencia (se suma al logit
+    log(π/(1-π)) - log(s/(1-s))) y cada celda no inundada pesa lo que representa de las `candidates` celdas
+    posibles. Con prevalencias muy bajas el Brier cae casi a cero **aunque el modelo no sepa nada**: por eso se
+    informa junto con su referencia (π(1-π)) y la habilidad 1 - Brier/referencia, que vale 0 sin información y
+    1 con predicción perfecta.
+    """
+    positives = float(labels.sum())
+    negatives = float((labels == 0).sum())
+    sample = positives / (positives + negatives)
+    prevalence = positives / (positives + candidates)
+    clipped = np.clip(scores, 1e-9, 1 - 1e-9)
+    shift = np.log(prevalence / (1 - prevalence)) - np.log(sample / (1 - sample))
+    adjusted = 1 / (1 + np.exp(-(np.log(clipped / (1 - clipped)) + shift)))
+    weights = np.where(labels == 1, 1.0, candidates / negatives)
+    value = float(np.sum(weights * (adjusted - labels) ** 2) / np.sum(weights))
+    reference = prevalence * (1 - prevalence)
+    return {"prevalence": prevalence, "brier": value, "reference": reference, "skill": 1 - value / reference}
+
+
 def _spread(values: list[float]) -> dict:
     data = np.asarray(values)
     return {
@@ -275,11 +307,11 @@ def _spread(values: list[float]) -> dict:
 
 
 # -- Entrenamiento (RF-007) ---------------------------------------------------
-def _train(matrix: np.ndarray, labels: np.ndarray, names: list[str], seed: int):
+def _train(matrix: np.ndarray, labels: np.ndarray, names: list[str], seed: int, profile: str = "standard"):
     import lightgbm as lgb
 
     data = lgb.Dataset(matrix, label=labels, feature_name=names, free_raw_data=True)
-    return lgb.train(PARAMS | {"seed": seed}, data, num_boost_round=ROUNDS)
+    return lgb.train(PROFILES[profile] | {"seed": seed}, data, num_boost_round=ROUNDS)
 
 
 def _predict(booster, matrix: np.ndarray) -> np.ndarray:
@@ -340,7 +372,7 @@ def train_susceptibility(
             chosen.append(rng.choice(pool, size=wanted, replace=False))
         draws.append(np.sort(np.concatenate(chosen)))
 
-    metrics, pooled = [], {"auc": [], "brier": []}
+    metrics, pooled = [], {"auc": [], "brier": [], "population": []}
     for draw, negative in enumerate(draws):
         sample = np.concatenate([positive, negative])
         labels = np.concatenate([np.ones(positive.size), np.zeros(negative.size)])
@@ -356,7 +388,11 @@ def train_susceptibility(
                     "Una partición se queda sin ejemplos para entrenar. Reduce la franja de separación.",
                 )
             booster = _train(
-                features[np.ix_(sample[train], use)], labels[train], names, options.seed + draw * 10 + fold
+                features[np.ix_(sample[train], use)],
+                labels[train],
+                names,
+                options.seed + draw * 10 + fold,
+                options.profile,
             )
             scores[test] = _predict(booster, features[np.ix_(sample[test], use)])
             metrics.append(
@@ -375,6 +411,7 @@ def train_susceptibility(
             )
         pooled["auc"].append(auc_roc(labels, scores))
         pooled["brier"].append(brier(labels, scores))
+        pooled["population"].append(population_brier(labels, scores, int(candidates.size)))
         metrics.append(
             {
                 "scope": "pooled",
@@ -402,7 +439,7 @@ def train_susceptibility(
     for draw, negative in enumerate(draws):
         sample = np.concatenate([positive, negative])
         labels = np.concatenate([np.ones(positive.size), np.zeros(negative.size)])
-        booster = _train(everything[sample], labels, final_names, options.seed + draw)
+        booster = _train(everything[sample], labels, final_names, options.seed + draw, options.profile)
         for start in range(0, rows.size, PREDICT_CHUNK):
             total[start : start + PREDICT_CHUNK] += _predict(booster, everything[start : start + PREDICT_CHUNK])
         models.append(booster.model_to_string())
@@ -460,6 +497,14 @@ def train_susceptibility(
             "folds": folds,
             "auc": _spread(pooled["auc"]),
             "brier": _spread(pooled["brier"]),
+            "population_brier": {
+                "prevalence": round(pooled["population"][0]["prevalence"], 8),
+                "brier": _spread([p["brier"] for p in pooled["population"]]),
+                "reference": round(pooled["population"][0]["reference"], 8),
+                "skill": _spread([p["skill"] for p in pooled["population"]]),
+            },
+            "profile": options.profile,
+            "hyperparameters": PROFILES[options.profile] | {"rounds": ROUNDS},
             # Brier de quien predice siempre la proporción de positivas: referencia sin información.
             "brier_baseline": round(1 / (1 + options.negative_ratio) * (1 - 1 / (1 + options.negative_ratio)), 4),
         },

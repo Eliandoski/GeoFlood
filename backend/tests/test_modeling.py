@@ -86,6 +86,43 @@ def test_metrics_match_hand_computed_values():
         auc_roc(np.ones(3), np.ones(3))
 
 
+def test_population_brier_is_zero_skill_without_information_and_one_with_it():
+    labels = np.array([1] * 20 + [0] * 20)
+    # Sin información: el modelo repite la prevalencia de la muestra (0,5).
+    blind = modeling.population_brier(labels, np.full(40, 0.5), candidates=20_000)
+    assert blind["prevalence"] == pytest.approx(20 / 20_020)
+    assert blind["skill"] == pytest.approx(0.0, abs=1e-6) and blind["brier"] == pytest.approx(
+        blind["reference"], rel=1e-6
+    )
+    # La prevalencia real es baja: el Brier cae por debajo de 0,10 aunque el modelo no sepa nada. Eso es lo que
+    # la habilidad deja ver.
+    assert blind["brier"] < 0.01
+    perfect = modeling.population_brier(labels, np.where(labels == 1, 0.999999, 0.000001), candidates=20_000)
+    assert perfect["skill"] > 0.99 and perfect["brier"] < perfect["reference"]
+    # Con la misma proporción en la muestra y en la población, la corrección no cambia nada.
+    even = modeling.population_brier(labels, np.where(labels == 1, 0.8, 0.2), candidates=20)
+    assert even["brier"] == pytest.approx(brier(labels, np.where(labels == 1, 0.8, 0.2)))
+
+
+def test_profiles_are_recorded_and_the_regularized_one_is_smaller():
+    standard, regularized = modeling.PROFILES["standard"], modeling.PROFILES["regularized"]
+    assert standard is modeling.PARAMS and Options().profile == "standard"
+    assert regularized["num_leaves"] < standard["num_leaves"] and regularized["lambda_l2"] > standard["lambda_l2"]
+    assert regularized["deterministic"] and regularized["num_threads"] == 1
+    stack, valid, water, records = scene()
+    summary = train_susceptibility(SPEC, stack, valid, water, records, FAST)["summary"]
+    assert summary["profile"] == "standard" and summary["hyperparameters"]["num_leaves"] == standard["num_leaves"]
+    population = summary["population_brier"]
+    assert 0 < population["prevalence"] < 0.5 and 0 < population["brier"]["mean"] < 0.05
+    # La habilidad puede ser negativa: con tanta celda no inundada, unas pocas falsas alarmas pesan más que el
+    # acierto sobre las inundadas. Es lo que esta métrica debe mostrar, no ocultar.
+    assert population["skill"]["mean"] <= 1
+    regular = train_susceptibility(
+        SPEC, stack, valid, water, records, Options(**{**FAST.__dict__, "profile": "regularized"})
+    )
+    assert regular["summary"]["profile"] == "regularized" and regular["summary"]["auc"]["mean"] > 0.8
+
+
 def test_blocks_are_balanced_and_buffer_keeps_distance():
     positives = np.array([9, 7, 5, 3, 2, 1, 0, 0])
     folds = assign_folds(positives, np.full(8, 100), seed=1)
@@ -109,9 +146,9 @@ def test_no_training_cell_comes_near_the_evaluated_blocks(monkeypatch):
     seen: list = []
     train, predict = modeling._train, modeling._predict
 
-    def spy_train(matrix, labels, names, seed):
+    def spy_train(matrix, labels, names, seed, profile="standard"):
         seen.append(("train", matrix[:, names.index("celda")].astype(int)))
-        return train(matrix, labels, names, seed)
+        return train(matrix, labels, names, seed, profile)
 
     def spy_predict(booster, matrix):
         seen.append(("test", matrix[:, booster.feature_name().index("celda")].astype(int)))
@@ -318,6 +355,8 @@ def test_worker_trains_and_registers_model_dataset_and_map(gateway, settings, tm
     assert "water_not_excluded" not in codes
     assert set(result["summary"]["water_sources"]) == {"waterways", "water_mask"}
     assert result["processing_info"]["software"]["lightgbm"]
+    assert result["summary"]["profile"] == "regularized"  # perfil de los modelos nuevos
+    assert result["summary"]["hyperparameters"]["num_leaves"] == 4
 
 
 def test_worker_warns_when_water_is_not_excluded(gateway, settings, tmp_path):

@@ -114,6 +114,9 @@ export default function ModelDetail() {
         <Figure label="AUC-ROC (0,5 = azar; 1 = perfecto)" value={metric(summary.auc.mean)}>Entre {metric(summary.auc.min)} y {metric(summary.auc.max)} según el sorteo.</Figure>
         <Figure label="Brier (0 = perfecto)" value={metric(summary.brier.mean)}>Entre {metric(summary.brier.min)} y {metric(summary.brier.max)}. Sin información se obtiene {metric(summary.brier_baseline)}.</Figure>
       </div>
+      {summary.population_brier && <p className="text-sm text-slate-600">
+        Métrica adicional, que no decide la aceptación: a la prevalencia de las celdas con registro ({(summary.population_brier.prevalence * 100).toLocaleString("es-EC", { maximumFractionDigits: 3 })} %) el Brier es {fmtNumber(summary.population_brier.brier.mean, 5)} y el de quien no sabe nada, {fmtNumber(summary.population_brier.reference, 5)}. Con una prevalencia tan baja el Brier es pequeño aunque el modelo no discrimine; la habilidad ({fmtNumber(summary.population_brier.skill.mean, 3)}; 0 = sin información, 1 = perfecto) es la cifra comparable.{summary.profile && ` Perfil de entrenamiento: ${summary.profile === "regularized" ? "regularizado" : "estándar"}.`}
+      </p>}
 
       <section className="card min-w-0">
         <div className="table-wrapper" role="region" aria-labelledby="tabla-particiones" tabIndex={0}>

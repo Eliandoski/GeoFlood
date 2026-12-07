@@ -30,6 +30,10 @@ from .versions import native_versions
 
 log = logging.getLogger("geoflood.training")
 
+# Perfil de hiperparámetros de los modelos nuevos (docs/mejora-del-modelo.md, sección 13). Los modelos anteriores
+# usaron «standard»; cada modelo guarda en su resumen el perfil y los valores con que se entrenó.
+PRODUCTION_PROFILE = "regularized"
+
 
 def read_variable(path: Path, spec: GridSpec, code: str) -> np.ndarray:
     with rasterio.open(path, driver="GTiff") as src:
@@ -66,7 +70,10 @@ def run_training(context: dict, gateway, settings: Settings, workdir: Path) -> s
 
     try:
         parameters = model["parameters"]
-        options = Options(**{k: parameters[k] for k in Options.__dataclass_fields__ if k in parameters})
+        options = Options(
+            **{k: parameters[k] for k in Options.__dataclass_fields__ if k in parameters and k != "profile"},
+            profile=PRODUCTION_PROFILE,
+        )
         spec = GridSpec.from_record(grid)
         mask = perimeter_mask(spec, perimeter_from_geojson(grid["perimeter"], spec.epsg))
         warnings, inputs = [], []
