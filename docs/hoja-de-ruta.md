@@ -12,13 +12,14 @@ El modelo no cumple la meta (AUC-ROC 0,652 frente a 0,92; Brier 0,256 frente a 0
 | Datos de alcantarillado y drenaje urbano | La mayoría de eventos se atribuyen a lluvias |
 | Registros posteriores a julio de 2023 (SGR) | Servirían como prueba independiente |
 | Modelo digital de terreno del MAG o SigTierras | Más detallado y con licencia abierta (CC BY-SA); pide usuario. Menor prioridad tras la prueba con FABDEM |
-| Corregir el remuestreo de modelos de elevación en grados | Hoy se promedian en lugar de interpolarse |
 
 El [análisis sin variables de vías](datos-geoespaciales.md) sugiere que parte de la poca capacidad del modelo viene de dónde se reportan los eventos.
 
 Con los datos actuales no es razonable esperar 0,92. Conviene presentar el resultado como está y acordar con quien dirige el proyecto si la meta se mantiene.
 
 Actualización del 2 de diciembre: sobre el [límite PUGS 2024](limite-urbano.md) el modelo da AUC-ROC 0,772 y Brier 0,200. Sigue sin cumplir, y la subida se debe en buena parte al cambio de área. Las cifras anteriores de este apartado son del área censal.
+
+Actualización del 7 de diciembre: el remuestreo de modelos de elevación en grados ya compara el píxel en metros (antes lo hacía contra grados y siempre promediaba); no cambia el modelo vigente, que usa ALOS en metros. Las inundaciones del 5 y 6 de diciembre de 2026 en la ciudad (río Teaone) solo se pudieron contrastar de forma cualitativa: la prensa nombra barrios, sin coordenadas ni mapas. De tres barrios ubicables en OpenStreetMap, el mapa marcó Las 50 Casas como muy alta (0,80) y La Tolita 1 y Codesa como alta (0,61 y 0,57); solo La Tolita 1 es independiente de los registros de entrenamiento. No sirve para calcular métricas ni para reentrenar. Para una prueba cuantitativa hacen falta las áreas inundadas del GAD, Bomberos o la SNGRE, o un polígono de Copernicus EMS (EMSR870, sin confirmar su cobertura de Esmeraldas).
 
 ## 2. Gestiones del equipo
 

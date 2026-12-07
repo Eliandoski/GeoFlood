@@ -10,6 +10,7 @@ from app.geo.spectral import band_numbers, compute_indices
 from app.geo.terrain import (
     MIN_TAN,
     NODATA,
+    _pixel_size_m,
     compute_terrain,
     fill_depressions,
     flow_accumulation,
@@ -113,6 +114,18 @@ def test_terrain_variables_on_a_plane_follow_the_formulas(tmp_path):
     assert np.median(ratio) == pytest.approx(0.05**2, rel=0.05)
     # Todo el plano drena desde el borde del dato: debe avisarse.
     assert "edge_catchment" in {w["code"] for w in warnings}
+
+
+def test_pixel_size_of_a_geographic_dem_is_measured_in_metres(tmp_path):
+    coarse = write_tif(tmp_path / "gruesa.tif", np.ones((20, 20), "float32"), -79.7, 0.95, 0.001, crs="EPSG:4326")
+    fine = write_tif(tmp_path / "fina.tif", np.ones((20, 20), "float32"), -79.7, 0.95, 0.000278, crs="EPSG:4326")
+    metric = write_tif(tmp_path / "metros.tif", np.ones((20, 20), "float32"), 649000, 107000, 30, crs="EPSG:32617")
+    with rasterio.open(coarse) as src:
+        assert _pixel_size_m(src) == pytest.approx(111.3, abs=1.0)  # no se confunde con 0,001 m
+    with rasterio.open(fine) as src:
+        assert _pixel_size_m(src) == pytest.approx(30.9, abs=0.5)
+    with rasterio.open(metric) as src:
+        assert _pixel_size_m(src) == 30
 
 
 def test_flat_ground_uses_the_minimum_slope(tmp_path):

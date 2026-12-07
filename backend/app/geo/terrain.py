@@ -33,6 +33,16 @@ FLOW_EXPONENT = 1.1
 NEIGHBOURS = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
 
 
+def _pixel_size_m(src) -> float:
+    """Tamaño del píxel de origen en metros; en grados se convierte con la latitud del centro."""
+    size = abs(src.transform.a)
+    if src.crs is not None and src.crs.is_geographic:
+        latitude = math.radians((src.bounds.bottom + src.bounds.top) / 2)
+        return size * 111_320 * math.cos(latitude)
+    factor = src.crs.linear_units_factor[1] if src.crs is not None else 1.0
+    return size * factor
+
+
 def working_dem(path: Path, spec: GridSpec, resolution: float, max_cells: int):
     """Elevación en la ventana de análisis (NaN = sin dato) y su transformación."""
     with rasterio.open(path, driver="GTiff") as src:
@@ -60,7 +70,7 @@ def working_dem(path: Path, spec: GridSpec, resolution: float, max_cells: int):
         valid = src.read_masks(1, window=window) > 0
         data[~valid] = np.nan
         result = np.full((height, width), np.nan, dtype="float32")
-        method = Resampling.average if abs(src.transform.a) < resolution * 0.9 else Resampling.bilinear
+        method = Resampling.average if _pixel_size_m(src) < resolution * 0.9 else Resampling.bilinear
         reproject(
             data,
             result,

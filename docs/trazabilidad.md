@@ -11,7 +11,7 @@ Es la **verificación hecha por el desarrollo**. La aceptación formal con las p
 | No cumple | 1 |
 | Pendiente (depende de personas o del periodo de medición) | 2 |
 
-**Evidencias:** **U** 218 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
+**Evidencias:** **U** 219 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
 
 ## Interfaces
 
