@@ -7,13 +7,14 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import __version__
 from .accounts import router as accounts_router
 from .auth import Principal, TokenVerifier, get_principal, require
 from .config import Settings, get_settings
 from .errors import ApiError, validation_message
+from .experiments import experiments, to_csv
 from .explanations import ModelFiles
 from .jobs import build_runner
 from .ogc import router as ogc_router
@@ -212,6 +213,19 @@ def create_app(settings: Settings | None = None, gateway=None, verifier=None, ru
 
         launch(model_id, record)
         return {"model_id": model_id, "status": "queued"}
+
+    @app.get("/v1/experiments")
+    def experiment_registry(format: str = "json", _: Principal = Depends(require("layers.read"))):
+        if format not in ("json", "csv"):
+            raise ApiError(422, "invalid_request", "format: usa json o csv.")
+        rows = experiments(app.state.gateway)
+        if format == "csv":
+            return Response(
+                to_csv(rows),
+                media_type="text/csv; charset=utf-8",
+                headers={"Content-Disposition": 'attachment; filename="experimentos-geoflood.csv"'},
+            )
+        return {"count": len(rows), "experiments": rows}
 
     @app.post("/v1/models/{model_id}/explain")
     def explain_cell(model_id: UUID, body: ExplainRequest, _: Principal = Depends(require("layers.read"))):

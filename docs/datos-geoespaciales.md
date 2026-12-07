@@ -159,7 +159,7 @@ Entradas: un cálculo de variables sobre la cuadrícula vigente, el inventario d
 - La franja se eligió por conservación de datos: con 250 m quedan entre 40 y 48 de 75 celdas inundadas para entrenar; con 500 m, entre 24 y 37.
 - La probabilidad es **relativa a una muestra 1:1**: ordena zonas, pero no es la frecuencia real de inundación.
 - Brier de referencia con 1:1: 0,25. Un modelo útil debe quedar claramente por debajo.
-- Cada modelo guarda parámetros, semilla, entradas con SHA-256, conjunto de entrenamiento (CSV), modelos (JSON), métricas por partición y sorteo, VIF y versiones de software. No se usa DVC ni MLflow.
+- Cada modelo guarda parámetros, semilla, entradas con SHA-256, conjunto de entrenamiento (CSV), modelos (JSON), métricas por partición y sorteo, VIF y versiones de software. No se usa DVC ni MLflow: `GET /v1/experiments` (JSON o `?format=csv`) junta esos datos en una fila por modelo para compararlos.
 - Si no alcanza AUC-ROC ≥ 0,92 y Brier ≤ 0,10 (RNF-CAL-002) queda marcado como **no aceptado**.
 
 ### Primer resultado con datos reales (28 de noviembre de 2026)

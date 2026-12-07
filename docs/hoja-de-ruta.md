@@ -42,7 +42,6 @@ Actualización del 7 de diciembre: el remuestreo de modelos de elevación en gra
 
 ## 4. Mejoras posibles
 
-- Registro de experimentos con MLflow o DVC.
 - Extremo a extremo automático de los módulos 3 a 5.
 - Recuperación de contraseña por correo (requiere servidor SMTP).
 - Limpieza de derivados sin registro.

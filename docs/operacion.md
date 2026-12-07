@@ -89,3 +89,7 @@ El plan gratuito de Render duerme el servicio tras 15 minutos sin visitas y pued
 ## Autenticación
 
 Se usa Supabase Auth con JWT firmados (ES256) que la API verifica con las claves públicas del proyecto. La ERS pide un proveedor OAuth2/OIDC externo (RF-015, RIE-SW-001): para añadirlo hay que registrar la aplicación en ese proveedor y activarlo en *Authentication → Sign In / Providers*; las cuentas seguirían necesitando un rol. **No está configurado.**
+
+## Registro de experimentos
+
+`GET /v1/experiments` (permiso de lectura, con sesión) devuelve una fila por modelo terminado, del más reciente al más antiguo, hasta 200: AUC-ROC y Brier (media, desviación, mínimo y máximo), si se aceptó, registros y celdas usados, semilla, tamaño de bloque, franja, exclusión, razón de negativos, repeticiones, umbral VIF, variables incluidas y excluidas (con el motivo), versiones de capa de entrada y versiones de GeoFlood y LightGBM. Con `?format=csv` se descarga para abrirlo en una hoja de cálculo (UTF-8 con BOM). No guarda nada nuevo: reúne lo que cada entrenamiento ya registra. No sustituye a DVC o MLflow en lo que estos añaden (versionar archivos grandes, interfaz propia), que exigirían un servicio y un almacenamiento aparte.

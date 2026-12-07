@@ -11,7 +11,7 @@ Es la **verificación hecha por el desarrollo**. La aceptación formal con las p
 | No cumple | 1 |
 | Pendiente (depende de personas o del periodo de medición) | 2 |
 
-**Evidencias:** **U** 232 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
+**Evidencias:** **U** 236 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
 
 ## Interfaces
 
@@ -86,7 +86,7 @@ No se midió WMS GetMap en producción (no hay nada publicado).
 | CP-035 | RNF-CAL-004 Disponibilidad ≥ 99,5 % | Pendiente | No medida; el plan gratuito no la garantiza |
 | CP-036 | RNF-CAL-005 JWT y RBAC | Cumple | U, S, E, P |
 | CP-037 | RNF-CAL-006 Cobertura ≥ 80 % | Cumple | 94 % del backend. El frontend no mide cobertura |
-| CP-038 | RNF-CAL-007 Reproducibilidad | Parcial | Semilla, entradas, hiperparámetros, datos y modelos guardados; mismos resultados en Windows y en Render. **Sin DVC ni MLflow** |
+| CP-038 | RNF-CAL-007 Reproducibilidad | Parcial | Semilla, entradas, hiperparámetros, datos y modelos guardados; mismos resultados en Windows y en Render. [Registro de experimentos](operacion.md) (`GET /v1/experiments`, JSON y CSV); **sin DVC ni MLflow** |
 | CP-039 | RNF-CAL-008 Portabilidad | Parcial | Un mismo `Dockerfile` en pruebas y producción, pero cada entorno construye su imagen; Cloud Run sin probar |
 | CP-040 | RNF-OTR-001 Español | Cumple | Interfaz, reportes, errores de la API y causas de geometrías |
 | CP-041 | RNF-OTR-002 Actualización | Cumple | Se recalcularon variables y se entrenó un modelo nuevo sobre las capas vigentes |
