@@ -43,4 +43,3 @@ Actualización del 7 de diciembre: el remuestreo de modelos de elevación en gra
 ## 4. Mejoras posibles
 
 - Recuperación de contraseña por correo (requiere servidor SMTP).
-- Limpieza de derivados sin registro.

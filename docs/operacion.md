@@ -93,3 +93,7 @@ Se usa Supabase Auth con JWT firmados (ES256) que la API verifica con las claves
 ## Registro de experimentos
 
 `GET /v1/experiments` (permiso de lectura, con sesión) devuelve una fila por modelo terminado, del más reciente al más antiguo, hasta 200: AUC-ROC y Brier (media, desviación, mínimo y máximo), si se aceptó, registros y celdas usados, semilla, tamaño de bloque, franja, exclusión, razón de negativos, repeticiones, umbral VIF, variables incluidas y excluidas (con el motivo), versiones de capa de entrada y versiones de GeoFlood y LightGBM. Con `?format=csv` se descarga para abrirlo en una hoja de cálculo (UTF-8 con BOM). No guarda nada nuevo: reúne lo que cada entrenamiento ya registra. No sustituye a DVC o MLflow en lo que estos añaden (versionar archivos grandes, interfaz propia), que exigirían un servicio y un almacenamiento aparte.
+
+## Archivos derivados sin registro
+
+Si un trabajo se cae a mitad (reinicio del servicio, corte), puede dejar en Storage archivos de `processed/`, `runs/` o `models/` que ninguna tabla registra; cuando el trabajo falla con normalidad, el servicio los borra. `scripts/verify/derivados_sin_registro.sql` es un informe **de solo lectura** que los cuenta, separando los de más de un día (los más recientes pueden ser de un trabajo en curso), y que también avisa de registros cuyo archivo falta. No borra nada: si aparecen archivos sin registro, se revisan y se eliminan desde el panel de Storage. Revisado el 7 de diciembre de 2026: 116 archivos derivados, todos registrados, y ningún registro sin archivo.
