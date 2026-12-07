@@ -312,11 +312,19 @@ Código: [guion del análisis](../scripts/analisis/algoritmos.py).
 
 ## 12. Qué hacer después
 
-Van dos intentos sobre el terreno, HAND y FABDEM, y ninguno mejoró. Seguir probando variables con los mismos 75 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar. El siguiente paso útil es **cambiar las etiquetas**:
+Van cinco intentos con los datos disponibles y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1 y tres algoritmos más regularizados (secciones 7 a 11). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
 
-1. Delimitar con los barrios y gestión de riesgos las **zonas que se inundan y las que no**.
+**Fuentes en línea ya revisadas y descartadas** (7 de diciembre de 2026):
+
+- Copernicus EMS, EMSR870 (marzo de 2026): la zona de Esmeraldas figura sin producto entregado («Because of remote sensing limitations»); no hay polígono. Las activaciones de noviembre (EMSR936 y EMSR937) son de Guayas y Los Ríos.
+- Informes de situación de la SGR, Nro. 31 a 38 (julio a septiembre de 2023): acumulan el mismo evento del 3 al 16 de junio de 2023, que el inventario ya contiene; no traen sectores nuevos ni coordenadas. No hay eventos posteriores a julio de 2023.
+- Prensa de septiembre a diciembre de 2026: nombra barrios, sin coordenadas ni mapas; seis son ubicables e independientes (sección 9).
+
+El siguiente paso útil sigue siendo **cambiar las etiquetas** con información que solo tienen el GAD, Bomberos o la SGR:
+
+1. Delimitar con los barrios y gestión de riesgos las **zonas que se inundan y las que no**, con geometría.
 2. Anotar en cada una si es **desborde de río** o **anegamiento por lluvia**.
-3. Reservar los eventos posteriores a julio de 2023 como **prueba independiente**.
+3. Reservar los eventos de 2026 como **prueba independiente**; hacen falta al menos 15 barrios o áreas independientes para un AUC y para reentrenar (sección 9).
 4. Declarar el análisis antes de entrenar con los datos nuevos.
 
 El sistema actual importa registros como puntos; usar zonas requiere ampliar la importación y el entrenamiento.
