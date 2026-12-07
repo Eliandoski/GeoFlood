@@ -1,5 +1,6 @@
 """Módulo 4 · Mapa de cinco clases y explicación SHAP a partir de un modelo recién entrenado."""
 
+import json
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -10,12 +11,14 @@ import rasterio
 from .geo.classify import class_table, classify, jenks_breaks, write_classes
 from .geo.common import issue
 from .geo.explain import contributions, summarize
+from .geo.export import classes_geojson
 from .geo.grid import GridSpec
 from .geo.variables import CLASS_HEX, NODATA, write_class_preview
 
 log = logging.getLogger("geoflood.products")
 
-CLASS_METHOD = "Rupturas naturales de Fisher-Jenks sobre la probabilidad de las celdas válidas"
+MAX_POLYGON_BYTES = 40 * 1024 * 1024  # el almacenamiento admite 50 MiB por archivo
+CLASS_METHOD ="Rupturas naturales de Fisher-Jenks sobre la probabilidad de las celdas válidas"
 EXPLANATION_METHOD = "TreeSHAP incorporado en LightGBM; promedio de los modelos, en escala de log-odds"
 
 
@@ -79,6 +82,8 @@ def build_products(
         "classes": table,
     }
 
+    polygons, polygon_warnings = prepare_polygons(raster, breaks, workdir, store)
+
     codes = result["variables"]
     features = np.column_stack([stack[code][valid] for code in codes]).astype("float64")
     explained = contributions(result["models"], features, seed, progress)
@@ -91,6 +96,7 @@ def build_products(
     return {
         "map": classified,
         "asset": {"kind": "contributions"} | store(stored, "image/tiff"),
+        "polygons": polygons,
         "shap": summarize(codes, features, explained["values"]),
         "summary": {
             "classification": {
@@ -111,6 +117,25 @@ def build_products(
             issue(
                 "relative_classes",
                 "Las cinco clases se cortan sobre los valores de este modelo: «alta» no equivale a «alta» en otro.",
-            )
+            ),
+            *polygon_warnings,
         ],
     }
+
+
+def prepare_polygons(raster: Path, breaks: list, workdir: Path, store: Callable[[Path, str], dict]):
+    """Guarda los polígonos de clase (GeoJSON) para que WFS y la exportación no vectoricen en cada consulta.
+
+    Si el archivo supera el límite de almacenamiento no se guarda: el servicio sigue calculándolo al consultar.
+    """
+    document = classes_geojson(raster, breaks, {})
+    destination = workdir / "clases.geojson"
+    destination.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if destination.stat().st_size > MAX_POLYGON_BYTES:
+        return None, [
+            issue(
+                "polygons_not_stored",
+                "Los polígonos del mapa superan el tamaño que se puede guardar; se calcularán al consultar.",
+            )
+        ]
+    return {"kind": "class_polygons"} | store(destination, "application/json"), []

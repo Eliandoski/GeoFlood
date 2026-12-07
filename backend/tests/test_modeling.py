@@ -293,7 +293,7 @@ def test_worker_trains_and_registers_model_dataset_and_map(gateway, settings, tm
     model_id = model_context(gateway, tmp_path)
     assert run_job(model_id, gateway, settings) == "succeeded"
     result = gateway.called("complete_model")[0]["r"]
-    assert {a["kind"] for a in result["assets"]} == {"model", "dataset", "contributions"}
+    assert {a["kind"] for a in result["assets"]} == {"model", "dataset", "contributions", "class_polygons"}
     for item in [*result["assets"], *result["maps"]]:
         stored = gateway.root / item["object_path"]
         assert stored.stat().st_size == item["size_bytes"] and sha256_file(stored) == item["sha256"]

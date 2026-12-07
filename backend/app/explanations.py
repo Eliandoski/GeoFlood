@@ -3,6 +3,7 @@
 Las bibliotecas geoespaciales se cargan solo al consultar, para que el servicio arranque ligero.
 """
 
+import json
 import math
 import os
 import tempfile
@@ -25,11 +26,11 @@ class ModelFiles:
         self._lock = threading.Lock()
         self._verified: set[str] = set()
 
-    def fetch(self, name: str, asset: dict) -> Path:
+    def fetch(self, name: str, asset: dict, suffix: str = ".tif") -> Path:
         """Descarga el archivo una vez, comprueba su SHA-256 y lo reutiliza."""
         from .geo.common import sha256_file
 
-        destination = self.directory / f"{name}.tif"
+        destination = self.directory / f"{name}{suffix}"
         with self._lock:
             if asset["sha256"] in self._verified and destination.exists():
                 return destination
@@ -41,7 +42,7 @@ class ModelFiles:
                 raise ApiError(502, "integrity", "El archivo no coincide con el registrado (SHA-256).")
             os.replace(partial, destination)
             self._verified.add(asset["sha256"])
-            stored = sorted(self.directory.glob("*.tif"), key=lambda p: p.stat().st_mtime, reverse=True)
+            stored = sorted(self.directory.glob(f"*{suffix}"), key=lambda p: p.stat().st_mtime, reverse=True)
             for old in [p for p in stored if p != destination][KEPT_FILES - 1 :]:
                 old.unlink(missing_ok=True)
         return destination
@@ -71,7 +72,25 @@ class ModelFiles:
             "aviso": "Susceptibilidad relativa a inundaciones; no indica cuándo ocurrirá un evento ni es una alerta."
             + ("" if accepted else " MODELO NO ACEPTADO: solo para revisión técnica."),
         }
+        prepared = self.prepared_polygons(model_id)
+        if prepared is not None:
+            prepared["metadata"] = metadata | prepared.get("metadata", {})
+            return prepared
+        # Modelos entrenados antes de guardar los polígonos: se vectoriza el ráster al consultar.
         return classes_geojson(self.fetch(f"{model_id}-clases", maps[0]), maps[0]["breaks"], metadata)
+
+    def prepared_polygons(self, model_id: str) -> dict | None:
+        """Polígonos guardados por el entrenamiento, verificados con su SHA-256; None si el modelo no los tiene."""
+        assets = self.gateway.select(
+            "model_assets",
+            {"model_id": f"eq.{model_id}", "kind": "eq.class_polygons", "select": "kind,bucket,object_path,sha256"},
+        )
+        # Solo se acepta un archivo declarado como polígonos; cualquier otra fila se ignora.
+        assets = [a for a in assets if a.get("kind") == "class_polygons"]
+        if not assets:
+            return None
+        path = self.fetch(f"{model_id}-poligonos", assets[0], ".geojson")
+        return json.loads(path.read_text(encoding="utf-8"))
 
     def explain(self, model_id: str, longitude: float, latitude: float) -> dict:
         import rasterio

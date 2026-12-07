@@ -16,6 +16,7 @@ from app.explanations import ModelFiles
 from app.geo import explain
 from app.geo.classify import CLASSES, class_table, classify, jenks_breaks
 from app.geo.common import ValidationFailure, sha256_file
+from app.geo.export import classes_geojson
 from app.geo.explain import contributions, summarize
 from app.worker import run_job
 
@@ -165,7 +166,13 @@ def test_training_also_delivers_classes_and_explanation(gateway, finished):
     with rasterio.open(gateway.root / classified["preview_path"]) as png:
         assert set(np.unique(png.read(4))) <= {0, 255}
 
-    assert {a["kind"] for a in result["assets"]} == {"model", "dataset", "contributions"}
+    assert {a["kind"] for a in result["assets"]} == {"model", "dataset", "contributions", "class_polygons"}
+    polygons = next(a for a in result["assets"] if a["kind"] == "class_polygons")
+    assert sha256_file(gateway.root / polygons["object_path"]) == polygons["sha256"]
+    stored_polygons = json.loads((gateway.root / polygons["object_path"]).read_text(encoding="utf-8"))
+    recomputed = classes_geojson(gateway.root / classified["object_path"], classified["breaks"], {})
+    assert stored_polygons == json.loads(json.dumps(recomputed))
+    assert "polygons_not_stored" not in {w["code"] for w in result["warnings"]}
     codes = result["summary"]["variables"]
     assert sorted(item["code"] for item in result["shap"]) == sorted(codes)
     assert result["summary"]["explanation"]["checks"]["max_additivity_error"] < 1e-6

@@ -195,6 +195,8 @@ def run_training(context: dict, gateway, settings: Settings, workdir: Path) -> s
         summary |= products["summary"]
         warnings += products["warnings"]
         assets.append(products["asset"])
+        if products["polygons"]:
+            assets.append(products["polygons"])
 
         variables = [{"code": code} | described[code] | report for code, report in result["variable_report"].items()]
         gateway.rpc(

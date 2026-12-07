@@ -1,5 +1,6 @@
 """Módulo 5: exportación de clases en GeoJSON y publicación de modelos desde la API."""
 
+import json
 import uuid
 
 import numpy as np
@@ -76,6 +77,62 @@ def test_the_export_states_the_model_and_whether_it_was_accepted(gateway, finish
     with pytest.raises(ApiError) as error:
         store.classes_geojson(model_id)
     assert error.value.status == 404
+
+
+def model_rows(result, summary):
+    """Consulta simulada con los archivos y mapas que dejó el entrenamiento."""
+    classified = next(m for m in result["maps"] if m["kind"] == "classes")
+
+    def select(table, params):
+        if table == "models":
+            return [{"number": 4, "finished_at": "2026-11-28T00:00:00Z", "summary": summary}]
+        if table == "model_assets":
+            return [a for a in result["assets"] if a["kind"] == params["kind"].removeprefix("eq.")]
+        return [classified]
+
+    return select
+
+
+def test_prepared_polygons_are_served_without_touching_the_raster(gateway, finished, tmp_path):  # noqa: F811
+    model_id, result = finished
+    summary = {"target": {"met": False}, "auc": {"mean": 0.6}, "brier": {"mean": 0.3}}
+    store = explainer(gateway, result, tmp_path)
+    gateway.select = model_rows(result, summary)
+    classified = next(m for m in result["maps"] if m["kind"] == "classes")
+    raw = classes_geojson(gateway.root / classified["object_path"], classified["breaks"], {})
+    expected = json.loads(json.dumps(raw))
+    downloads = []
+    original = gateway.download
+    gateway.download = lambda *args: (downloads.append(args[1]), original(*args))[1]
+    served = store.classes_geojson(model_id)
+    assert served["features"] == expected["features"]
+    assert served["metadata"]["celda_m2"] == expected["metadata"]["celda_m2"]
+    assert served["metadata"]["modelo_numero"] == 4 and "NO ACEPTADO" in served["metadata"]["aviso"]
+    assert [path.rsplit("/", 1)[-1] for path in downloads] == ["clases.geojson"]  # el ráster no se descarga
+    store.classes_geojson(model_id)
+    assert len(downloads) == 1  # la segunda consulta usa el archivo ya verificado
+
+
+def test_a_model_without_prepared_polygons_still_vectorises_the_raster(gateway, finished, tmp_path):  # noqa: F811
+    model_id, result = finished
+    result["assets"] = [a for a in result["assets"] if a["kind"] != "class_polygons"]
+    store = explainer(gateway, result, tmp_path)
+    gateway.select = model_rows(result, {"target": {"met": True}})
+    classified = next(m for m in result["maps"] if m["kind"] == "classes")
+    served = store.classes_geojson(model_id)
+    again = classes_geojson(gateway.root / classified["object_path"], classified["breaks"], {})
+    assert json.loads(json.dumps(served["features"])) == json.loads(json.dumps(again["features"]))
+
+
+def test_altered_prepared_polygons_are_refused(gateway, finished, tmp_path):  # noqa: F811
+    model_id, result = finished
+    polygons = next(a for a in result["assets"] if a["kind"] == "class_polygons")
+    store = explainer(gateway, result, tmp_path)
+    gateway.select = model_rows(result, {"target": {"met": True}})
+    (gateway.root / polygons["object_path"]).write_text('{"type":"FeatureCollection","features":[]}', encoding="utf-8")
+    with pytest.raises(ApiError) as error:
+        store.classes_geojson(model_id)
+    assert error.value.status == 502
 
 
 def test_export_and_publication_require_their_permissions(settings, gateway):
