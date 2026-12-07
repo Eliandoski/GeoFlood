@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 9). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 10). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -178,7 +178,56 @@ Diferencia sorteo a sorteo: −0,021, −0,044, −0,009, −0,019, −0,042, �
 
 Código: [descarga de las teselas](../scripts/datos/descargar_fabdem.py) y [guion del análisis](../scripts/analisis/fabdem.py). Después de la ejecución solo se cambió el formato del guion.
 
-## 9. Qué hacer después
+
+## 9. Análisis declarado: eventos de 2026 como prueba independiente
+
+### Declaración previa
+
+Escrita el 7 de diciembre de 2026, **antes de ubicar los barrios en el mapa y de calcular ninguna medida con ellos**. Es el **tercer intento** de mejora, pero el primero que usa información que el modelo no vio.
+
+**Motivo.** Los dos intentos anteriores cambiaron variables sobre los mismos registros y no mejoraron. Las inundaciones de septiembre a diciembre de 2026 en Esmeraldas (prensa local y reportes públicos de la SGR) ocurrieron después de los registros de entrenamiento y sirven de prueba independiente.
+
+| Elemento | Definición fijada |
+|---|---|
+| Hipótesis | El modelo vigente (00919635) asigna a los barrios inundados en 2026 una probabilidad mayor que a las demás celdas de la ciudad |
+| Fuente de las etiquetas | Barrios que la prensa o la SGR nombran como inundados entre septiembre y diciembre de 2026. Cada barrio debe tener al menos una fuente citada |
+| Ubicación | Punto o polígono del barrio en OpenStreetMap. Un barrio sin ubicación clara en OpenStreetMap **se descarta**; no se busca otra fuente para ubicarlo |
+| Unidad de análisis | Una celda de 12,5 m por barrio: la de mayor probabilidad en un radio de 250 m del punto (el área de un barrio es mayor que un punto y su posición es aproximada). Si OpenStreetMap trae polígono, se usa dentro del polígono |
+| Independencia | Se **excluye** todo barrio con una celda positiva de entrenamiento a menos de 250 m (la misma franja del modelo). Su acierto no sería prueba |
+| Referencia | Celdas válidas del modelo a más de 200 m de cualquier celda positiva de entrenamiento y de cualquier barrio del análisis. Para ser comparable con la unidad de análisis, a cada una se le asigna el máximo en un radio de 250 m |
+| Medida principal | AUC-ROC de los barrios independientes frente a la referencia, con intervalo de confianza del 95 % por bootstrap (2 000 remuestreos, semilla 42) |
+| Medida secundaria | Percentil de cada barrio y proporción en las clases alta y muy alta |
+| Criterio | Se considera que el modelo **generaliza** si hay al menos 8 barrios independientes, el AUC es mayor de 0,70 y el límite inferior del intervalo es mayor de 0,5. Con menos de 8 barrios solo se informan los percentiles, sin AUC |
+| Reentrenamiento | Solo se prueba si hay **al menos 15 barrios independientes**. Con menos, la prueba sería ruido. Si se hace: los barrios entran como positivos con peso igual al de un registro, los bloques de 1 km que los contienen no entran en el entrenamiento de su partición y la evaluación se hace solo en bloques que no entrenaron |
+| Límites | (1) Los barrios son zonas, no áreas inundadas medidas: el punto tiene incertidumbre de cientos de metros. (2) La referencia supone que el resto de la ciudad no se inundó, lo que no está confirmado: sesga el AUC a la baja. (3) La prensa nombra barrios más afectados o más visibles. (4) No se eligen ni se quitan barrios después de ver el resultado. No cambia la meta de la ERS ni el modelo vigente |
+
+Se informará el resultado completo aunque no cumpla el criterio ni suba ninguna métrica.
+
+
+### Resultado
+
+Ejecutado una vez el 7 de diciembre de 2026, después de la declaración. **Con 6 barrios independientes no se alcanza el mínimo de 8 fijado para calcular el AUC, ni el de 15 para reentrenar. No se hizo ninguna de las dos cosas.**
+
+De 10 nombres de la prensa, 9 se ubicaron como punto en OpenStreetMap; Isla Propicia es una isla sin punto de barrio y se descartó. Los otros nombres (Simón Plata Torres, Los Mangos, La Tormenta, Unidos Somos Más, Bellavista Norte, La Fontana, El Embudo, 24 de Mayo) no aparecen en OpenStreetMap con esa ubicación y también se descartaron, según la regla declarada. Tres barrios tienen una celda positiva de entrenamiento a menos de 250 m (Las 50 Casas, Gatazo y Codesa) y se excluyeron.
+
+| Barrio independiente | Positiva más cercana | Probabilidad máxima en 250 m | Percentil frente a la referencia |
+|---|---:|---:|---:|
+| Ciudadela La Nueva Concordia | 353 m | 0,927 | 86,4 |
+| Sihabitad | 471 m | 0,913 | 81,6 |
+| Ciudadela La Victoria | 345 m | 0,901 | 77,6 |
+| La Tolita 1 | 664 m | 0,893 | 73,2 |
+| La Primavera | 364 m | 0,877 | 66,2 |
+| 31 de Mayo | 842 m | 0,844 | 59,2 |
+
+La mediana de los percentiles es **75,4**: los seis barrios quedan por encima de la mitad de la referencia (20 000 celdas válidas, a más de 200 m de cualquier positiva y barrio, mediana 0,782 con el mismo máximo en 250 m). En el punto del barrio, la clase es 3 en tres de ellos, 4 en dos y 5 en uno.
+
+**Lectura.** Es coherente con que el modelo tiene capacidad moderada de generalizar, pero **no demuestra nada**: seis barrios, ubicados por un punto, no bastan para un AUC ni un intervalo. Todos superan la mediana, lo que sería raro por azar (probabilidad 1/64 si fueran independientes y no hubiera señal), pero la referencia supone que el resto de la ciudad no se inundó, y los barrios más urbanizados y bajos tienden a tener probabilidad alta por el relieve, no necesariamente por haberse inundado. Las medidas del modelo no cambian (AUC 0,772; Brier 0,200).
+
+**Qué haría falta.** Al menos 15 barrios independientes, o mejor, las áreas inundadas del GAD, Bomberos o la SNGRE. Con el número actual, reentrenar sería sobreajustar al ruido.
+
+Código: [guion del análisis](../scripts/analisis/eventos_2026.py).
+
+## 10. Qué hacer después
 
 Van dos intentos sobre el terreno, HAND y FABDEM, y ninguno mejoró. Seguir probando variables con los mismos 75 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar. El siguiente paso útil es **cambiar las etiquetas**:
 
