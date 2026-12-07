@@ -18,7 +18,7 @@ from .geo.variables import CLASS_HEX, NODATA, write_class_preview
 log = logging.getLogger("geoflood.products")
 
 MAX_POLYGON_BYTES = 40 * 1024 * 1024  # el almacenamiento admite 50 MiB por archivo
-CLASS_METHOD ="Rupturas naturales de Fisher-Jenks sobre la probabilidad de las celdas válidas"
+CLASS_METHOD = "Rupturas naturales de Fisher-Jenks sobre la probabilidad de las celdas válidas"
 EXPLANATION_METHOD = "TreeSHAP incorporado en LightGBM; promedio de los modelos, en escala de log-odds"
 
 

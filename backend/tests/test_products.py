@@ -16,8 +16,8 @@ from app.explanations import ModelFiles
 from app.geo import explain
 from app.geo.classify import CLASSES, class_table, classify, jenks_breaks
 from app.geo.common import ValidationFailure, sha256_file
-from app.geo.export import classes_geojson
 from app.geo.explain import contributions, summarize
+from app.geo.export import classes_geojson
 from app.worker import run_job
 
 
