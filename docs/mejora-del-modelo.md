@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 10). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 11). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -227,7 +227,50 @@ La mediana de los percentiles es **75,4**: los seis barrios quedan por encima de
 
 Código: [guion del análisis](../scripts/analisis/eventos_2026.py).
 
-## 10. Qué hacer después
+## 10. Análisis declarado: inundación detectada con Sentinel-1
+
+### Declaración previa
+
+Escrita el 7 de diciembre de 2026, **antes de descargar las imágenes y de calcular nada con ellas**. Es el **cuarto intento**. Motivo: los barrios de la prensa son pocos y sin geometría (sección 9), y el mapa de Copernicus EMS para Esmeraldas (EMSR870, marzo de 2026) nunca se entregó por limitaciones de teledetección. Se obtiene un mapa propio de agua visible por radar.
+
+| Elemento | Definición fijada |
+|---|---|
+| Hipótesis | El modelo vigente da mayor probabilidad a las celdas donde el radar detecta inundación en diciembre de 2026 que a las demás |
+| Imágenes | Sentinel-1 RTC (gamma0, VV, 10 m) de Microsoft Planetary Computer, órbita descendente 40. **Durante**: 5 de diciembre de 2026, 10:59 UTC. **Antes**: 17 y 23 de noviembre de 2026 (mediana de ambas). Sin cuenta ni credenciales propias |
+| Zona | La del modelo vigente (área PUGS) |
+| Celda inundada | VV de diciembre menor de −18 dB **y** descenso de al menos 3 dB frente a la mediana de «antes» **y** VV de «antes» mayor de −18 dB (excluye agua permanente) **y** pendiente menor de 5° (excluye sombra de radar en laderas). Manchas de menos de 5 celdas de 10 m se descartan. Los umbrales son los habituales en la literatura y **no se ajustan** tras ver el resultado |
+| Unidad | Celdas del modelo (12,5 m) con al menos 50 % de su área detectada como inundada |
+| Independencia | Se excluyen celdas a menos de 250 m de una positiva de entrenamiento |
+| Referencia | Celdas válidas a más de 200 m de cualquier positiva de entrenamiento y de cualquier celda detectada |
+| Medida principal | AUC-ROC de las celdas detectadas frente a la referencia, con intervalo del 95 % por bootstrap **por bloques de 1 km** (2 000 remuestreos, semilla 42) |
+| Criterio de generalización | AUC mayor de 0,70, límite inferior mayor de 0,5, y al menos 200 celdas detectadas en al menos 5 bloques de 1 km |
+| Reentrenamiento | Solo si se cumple el criterio anterior. Las celdas detectadas, submuestreadas a un máximo de 3 veces los positivos actuales, entran como positivas; los negativos y el protocolo son los del modelo 3 (bloques de 1 km, 5 particiones, franja de 250 m, 10 sorteos). Se evalúa el AUC solo en celdas de bloques que no entrenaron. Mejora si la diferencia media frente a 0,772 es mayor de 0,03 en al menos 8 de 10 sorteos. Una sola ejecución |
+| Límites | (1) El radar no ve bien el agua entre edificios: en zona urbana densa **subestima** la inundación y detecta sobre todo agua abierta junto a ríos y terrenos bajos. (2) Una sola imagen, a las 6 de la mañana del 5 de diciembre: puede estar antes o después del pico. (3) Lluvia fuerte y viento alteran el retorno. (4) Es agua detectada, no inundación confirmada en campo. (5) Etiquetas con ruido distinto al de los registros de entrenamiento, así que una mejora no sería comparable de forma estricta. No cambia la meta ni el modelo vigente |
+
+Se informará el resultado completo aunque no cumpla el criterio.
+
+### Resultado
+
+Ejecutado una vez el 7 de diciembre de 2026, después de la declaración y sin cambiar ningún umbral. **El criterio de generalización no se cumple: el radar detecta casi nada en la zona del modelo y no hay base para calcular un AUC ni para reentrenar.**
+
+| Medida | Resultado |
+|---|---:|
+| Píxeles de 10 m detectados como inundados en la ventana | 4 829 (0,33 %) |
+| Celdas del modelo detectadas (≥ 50 % del área, pendiente < 5°) | **13** de 245 644 |
+| Celdas detectadas independientes de los registros de entrenamiento | **4**, en **1** bloque de 1 km |
+| Mínimo exigido | 200 celdas en 5 bloques |
+| Probabilidad media del modelo en esas 4 celdas / en la referencia | 0,82 / 0,34 |
+| AUC con esas 4 celdas | 0,956 (IC 0,92 a 0,98, de un solo bloque) |
+
+**Lectura.** Las cuatro celdas independientes tienen probabilidad alta, pero con 4 celdas de un solo bloque el AUC de 0,956 **no tiene valor**: es ruido y el intervalo es engañoso porque no hay variación entre bloques. No lo cito como mejora ni como evidencia de generalización.
+
+La causa es la prevista en los límites: el radar no detecta bien el agua entre edificios, y la inundación de Esmeraldas fue sobre todo urbana. Además, una sola imagen a las 6 de la mañana del 5 de diciembre puede haber quedado fuera del pico. El camino no sirve para esta ciudad con una sola imagen.
+
+Las medidas del modelo no cambian (AUC 0,772; Brier 0,200).
+
+Código: [descarga](../scripts/datos/descargar_sentinel1.py) y [guion del análisis](../scripts/analisis/sentinel1.py). Las imágenes quedan en `datos/` (no se suben al repositorio).
+
+## 11. Qué hacer después
 
 Van dos intentos sobre el terreno, HAND y FABDEM, y ninguno mejoró. Seguir probando variables con los mismos 75 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar. El siguiente paso útil es **cambiar las etiquetas**:
 
