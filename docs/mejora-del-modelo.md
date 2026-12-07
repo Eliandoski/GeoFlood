@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 11). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 12). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -270,7 +270,47 @@ Las medidas del modelo no cambian (AUC 0,772; Brier 0,200).
 
 Código: [descarga](../scripts/datos/descargar_sentinel1.py) y [guion del análisis](../scripts/analisis/sentinel1.py). Las imágenes quedan en `datos/` (no se suben al repositorio).
 
-## 11. Qué hacer después
+## 11. Análisis declarado: otros algoritmos con los mismos datos
+
+### Declaración previa
+
+Escrita el 7 de diciembre de 2026, **antes de escribir el guion y de entrenar ninguna variante**. Es el **quinto intento**. Las variables (secciones 7 y 8), los registros (sección 2), los barrios (sección 9) y el radar (sección 10) no mejoraron el modelo. Falta probar el **algoritmo**: con 77 celdas positivas, un modelo más simple o más regularizado puede generalizar mejor que LightGBM con sus hiperparámetros actuales, que no se ajustaron nunca.
+
+| Elemento | Definición fijada |
+|---|---|
+| Hipótesis | Un algoritmo más regularizado aumenta el AUC-ROC en bloques espaciales frente al LightGBM vigente |
+| Qué cambia | **Solo** el algoritmo de cada partición. Los mismos datos, celdas válidas, registros, 10 variables, VIF 5, bloques de 1 km, 5 particiones, franja de 250 m, negativos a más de 200 m 1:1, 10 sorteos y semilla 42 del modelo 3 |
+| Referencia | LightGBM vigente. Antes de comparar, el guion debe **reproducir exactamente** AUC 0,7723 y Brier 0,2003; si no, se detiene |
+| Variante B | LightGBM con más regularización: 4 hojas, profundidad 2, mínimo 20 datos por hoja, lambda_l2 10, 200 rondas y tasa 0,03 |
+| Variante C | Regresión logística con penalización L2 (coeficiente de regularización 1) sobre variables estandarizadas con la media y desviación del entrenamiento de cada partición |
+| Variante D | Bosque aleatorio (modo rf de LightGBM): 200 árboles, 7 hojas, mínimo 10 datos por hoja, 63,2 % de los datos y 50 % de las variables por árbol |
+| Medida principal | Diferencia de AUC-ROC agrupado de cada variante frente a la referencia, emparejada sorteo a sorteo |
+| Criterio de mejora | El de las secciones 7 y 8: diferencia media **mayor de 0,03** y positiva en **al menos 8 de 10** sorteos |
+| Medidas secundarias | Brier y AUC por partición |
+| Multiplicidad | Son tres variantes sobre los mismos registros: aunque una cumpla, sería un **indicio** y no una prueba. Solo se tomaría como candidata para una prueba independiente (los barrios de la sección 9), nunca para sustituir el modelo |
+| Brier | Con negativos 1:1 el Brier sin información es 0,25; llegar a 0,10 exige un AUC cercano a 0,95. Cambiar de algoritmo no cambia esa relación |
+| Límites | Una sola ejecución por variante, sin ajustar hiperparámetros tras verlas. No cambia la meta de la ERS ni el modelo vigente |
+
+Se informará el resultado completo aunque ninguna variante cumpla.
+
+### Resultado
+
+Ejecutado una vez el 7 de diciembre de 2026, después de la declaración. La referencia reprodujo exactamente el modelo vigente (AUC 0,7723; Brier 0,2003; 77 celdas positivas). **Ninguna variante cumple el criterio de mejora.**
+
+| Algoritmo | AUC-ROC (media de 10 sorteos) | Rango | Brier | Diferencia media | Sorteos con mejora |
+|---|---:|---|---:|---:|---:|
+| A. LightGBM vigente | 0,772 | 0,719 a 0,823 | 0,200 | | |
+| B. LightGBM regularizado | 0,788 | 0,746 a 0,843 | 0,185 | +0,016 | 10 de 10 |
+| C. Regresión logística L2 | 0,710 | 0,657 a 0,806 | 0,220 | −0,062 | 0 de 10 |
+| D. Bosque aleatorio | 0,782 | 0,735 a 0,822 | 0,193 | +0,010 | 7 de 10 |
+
+AUC por partición (1 a 5): A 0,742 · 0,679 · 0,826 · 0,844 · 0,804; B 0,779 · 0,662 · 0,848 · 0,861 · 0,834; D 0,748 · 0,641 · 0,858 · 0,860 · 0,848.
+
+**Lectura.** Un modelo más regularizado (B) mejora en los 10 sorteos, pero por solo 0,016, la mitad del umbral fijado (0,03): es consistente, pequeño y no basta. El modelo lineal es claramente peor, así que la relación con las variables no es lineal. La mejora de B y D es de la misma magnitud que la variación entre particiones (0,68 a 0,86), por lo que no se puede separar del azar de la muestra. El Brier baja a 0,185, muy lejos de 0,10. **La meta de 0,92 no está cerca con ningún algoritmo.** Con 77 celdas positivas y estas variables, el techo parece estar alrededor de 0,78 a 0,80.
+
+Código: [guion del análisis](../scripts/analisis/algoritmos.py).
+
+## 12. Qué hacer después
 
 Van dos intentos sobre el terreno, HAND y FABDEM, y ninguno mejoró. Seguir probando variables con los mismos 75 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar. El siguiente paso útil es **cambiar las etiquetas**:
 
