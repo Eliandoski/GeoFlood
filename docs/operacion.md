@@ -43,7 +43,7 @@ Antes de publicar cualquier capa o mapa, confirma que las condiciones de cada fu
 | WMS 1.3.0 y 1.1.1 | `https://geoflood-api-cup5.onrender.com/ogc/wms?service=WMS&request=GetCapabilities` |
 | WFS 2.0.0 | `https://geoflood-api-cup5.onrender.com/ogc/wfs?service=WFS&request=GetCapabilities` |
 
-Son públicos y entregan **solo lo publicado**: capas vectoriales y el mapa de susceptibilidad. WMS admite `CRS:84`, `EPSG:4326` y `EPSG:3857` en PNG; WFS entrega GML 3.2 o GeoJSON en WGS 84. No hay `GetFeatureInfo`, filtros OGC ni edición. La primera solicitud tras un periodo sin visitas puede tardar un minuto.
+Son públicos y entregan **solo lo publicado**: capas vectoriales y el mapa de susceptibilidad. WMS admite `CRS:84`, `EPSG:4326` y `EPSG:3857` en PNG; WFS entrega GML 3.2 o GeoJSON en WGS 84. `GetFeatureInfo` (WMS) responde en `text/plain` o `application/json` con las propiedades de la entidad bajo el píxel, sin geometría. No hay filtros OGC ni edición. La primera solicitud tras un periodo sin visitas puede tardar un minuto.
 
 ## Respaldo y restauración
 

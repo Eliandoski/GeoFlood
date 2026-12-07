@@ -11,7 +11,7 @@ Es la **verificación hecha por el desarrollo**. La aceptación formal con las p
 | No cumple | 1 |
 | Pendiente (depende de personas o del periodo de medición) | 2 |
 
-**Evidencias:** **U** 219 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
+**Evidencias:** **U** 229 pruebas del backend y 10 del frontend · **S** 8 pruebas SQL en el proyecto (revertidas) · **E** 22 de 22 verificaciones en navegador con API y worker locales sobre el Supabase real (módulos 1, 2 y accesos) · **P** verificación en producción · **N** navegador con respuestas simuladas.
 
 ## Interfaces
 
@@ -79,7 +79,7 @@ No se midió WMS GetMap en producción (no hay nada publicado).
 |---|---|---|---|
 | CP-029 | RNF-RES-001 Stack (deseable) | Cumple | Desviación: SHAP con el TreeSHAP de LightGBM, sin la librería `shap` |
 | CP-030 | RNF-RES-002 Contenedores | Cumple | Imagen con versiones fijadas y comprobadas al construir |
-| CP-031 | RNF-RES-003 Interoperabilidad | Parcial | WMS 1.3.0/1.1.1 y WFS 2.0 básicos, GeoPackage. Sin `GetFeatureInfo` ni filtros OGC; no se pasó una batería de conformidad |
+| CP-031 | RNF-RES-003 Interoperabilidad | Parcial | WMS 1.3.0/1.1.1 y WFS 2.0 básicos, GeoPackage. `GetFeatureInfo` en WMS (texto y JSON, probado con respuestas simuladas); sin filtros OGC; no se pasó una batería de conformidad |
 | CP-032 | RNF-CAL-001 100 % de RF | Parcial | RF-001, 005, 011 y 015 incompletos |
 | CP-033 | RNF-CAL-002 AUC ≥ 0,92, Brier ≤ 0,10 | **No cumple** | Sobre el límite PUGS 2024: AUC-ROC **0,772**, Brier **0,200** (referencia sin información: 0,25); sobre el área censal fue 0,652 y 0,256, [no comparable](limite-urbano.md#la-subida-no-demuestra-un-modelo-mejor). El sistema lo marca como no aceptado y no permite publicarlo |
 | CP-034 | RNF-CAL-003 Sin fuga | Cumple | U, P |

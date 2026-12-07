@@ -3,8 +3,8 @@
 Son públicos, como el visor, y entregan únicamente lo publicado: las capas vectoriales publicadas y el
 mapa de susceptibilidad publicado. Cada solicitud vuelve a preguntar a la base qué está publicado.
 
-Alcance: GetCapabilities, GetMap, DescribeFeatureType y GetFeature. No hay GetFeatureInfo, filtros OGC,
-estilos configurables ni transacciones.
+Alcance: GetCapabilities, GetMap, GetFeatureInfo (text/plain y application/json, sin geometría),
+DescribeFeatureType y GetFeature. No hay filtros OGC, estilos configurables ni transacciones.
 """
 
 import json
@@ -174,7 +174,7 @@ def wms_capabilities(request: Request, layers: dict) -> Response:
     for name, layer in layers.items():
         west, south, east, north = extent(layer)
         entries.append(
-            f'<Layer queryable="0"><Name>{name}</Name><Title>{escape(layer["title"])}</Title>'
+            f'<Layer queryable="1"><Name>{name}</Name><Title>{escape(layer["title"])}</Title>'
             f"<Abstract>{escape(layer.get('abstract', 'Susceptibilidad relativa; no es una alerta.'))}</Abstract>"
             + "".join(f"<CRS>{c}</CRS>" for c in WMS_CRS)
             + f"<EX_GeographicBoundingBox><westBoundLongitude>{west}</westBoundLongitude>"
@@ -183,13 +183,18 @@ def wms_capabilities(request: Request, layers: dict) -> Response:
             f'<BoundingBox CRS="CRS:84" minx="{west}" miny="{south}" maxx="{east}" maxy="{north}"/>'
             f'<BoundingBox CRS="EPSG:4326" minx="{south}" miny="{west}" maxx="{north}" maxy="{east}"/></Layer>'
         )
-    operation = "<{name}><Format>{format}</Format><DCPType><HTTP><Get>" + link + "</Get></HTTP></DCPType></{name}>"
+    operation = "<{name}>{formats}<DCPType><HTTP><Get>" + link + "</Get></HTTP></DCPType></{name}>"
+
+    def describe_operation(name: str, *formats: str) -> str:
+        return operation.format(name=name, formats="".join(f"<Format>{f}</Format>" for f in formats))
+
     return xml(
         '<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms">'
         f"<Service><Name>WMS</Name><Title>GeoFlood-AI · Esmeraldas</Title>{link}"
         f"<MaxWidth>{MAX_PIXELS}</MaxWidth><MaxHeight>{MAX_PIXELS}</MaxHeight></Service><Capability><Request>"
-        + operation.format(name="GetCapabilities", format="text/xml")
-        + operation.format(name="GetMap", format="image/png")
+        + describe_operation("GetCapabilities", "text/xml")
+        + describe_operation("GetMap", "image/png")
+        + describe_operation("GetFeatureInfo", *INFO_FORMATS)
         + "</Request><Exception><Format>XML</Format></Exception>"
         "<Layer><Title>Capas publicadas</Title>"
         + "".join(f"<CRS>{c}</CRS>" for c in WMS_CRS)
@@ -290,16 +295,19 @@ def render(state, layers: dict, names: list, crs: str, box: tuple, width: int, h
         return memory.read()
 
 
-def get_map(state, layers: dict, query: dict) -> Response:
-    version = query.get("version", "1.3.0")
-    names = [n for n in query.get("layers", "").split(",") if n]
+def requested_layers(query: dict, layers: dict, key: str = "layers") -> list:
+    names = [n for n in query.get(key, "").split(",") if n]
     if not names or len(names) > 8:
-        raise OgcError("Indica de 1 a 8 capas en LAYERS.", "LayerNotDefined", "LAYERS")
+        raise OgcError(f"Indica de 1 a 8 capas en {key.upper()}.", "LayerNotDefined", key.upper())
     unknown = [n for n in names if n not in layers]
     if unknown:
-        raise OgcError(f"La capa «{unknown[0]}» no está publicada.", "LayerNotDefined", "LAYERS")
-    if query.get("format", "image/png").lower() != "image/png":
-        raise OgcError("Solo se entrega image/png.", "InvalidFormat", "FORMAT")
+        raise OgcError(f"La capa «{unknown[0]}» no está publicada.", "LayerNotDefined", key.upper())
+    return names
+
+
+def map_view(query: dict) -> tuple:
+    """(CRS, ancho, alto, rectángulo en (x, y)) de la imagen pedida; sirve a GetMap y a GetFeatureInfo."""
+    version = query.get("version", "1.3.0")
     crs = query.get("crs" if version == "1.3.0" else "srs", "").upper()
     if crs not in WMS_CRS:
         raise OgcError(f"Sistema de referencia no admitido. Usa: {', '.join(WMS_CRS)}.", "InvalidCRS", "CRS")
@@ -315,6 +323,14 @@ def get_map(state, layers: dict, query: dict) -> Response:
         box = [box[1], box[0], box[3], box[2]]
     if box[0] >= box[2] or box[1] >= box[3]:
         raise OgcError("BBOX está vacío o invertido.", locator="BBOX")
+    return crs, width, height, tuple(box)
+
+
+def get_map(state, layers: dict, query: dict) -> Response:
+    names = requested_layers(query, layers)
+    if query.get("format", "image/png").lower() != "image/png":
+        raise OgcError("Solo se entrega image/png.", "InvalidFormat", "FORMAT")
+    crs, width, height, box = map_view(query)
     background = None
     if query.get("transparent", "FALSE").upper() != "TRUE":
         colour = query.get("bgcolor", "0xFFFFFF")
@@ -323,8 +339,91 @@ def get_map(state, layers: dict, query: dict) -> Response:
         except ValueError:
             raise OgcError("BGCOLOR debe escribirse como 0xRRGGBB.", locator="BGCOLOR") from None
         background = ((value >> 16) & 255, (value >> 8) & 255, value & 255)
-    content = render(state, layers, names, crs, tuple(box), width, height, background)
+    content = render(state, layers, names, crs, box, width, height, background)
     return Response(content, media_type="image/png", headers={"Cache-Control": "public, max-age=60"})
+
+
+INFO_FORMATS = ("text/plain", "application/json")
+MAX_INFO_FEATURES = 20
+# Distancia máxima, en píxeles, a la que una línea o un punto cuenta como «bajo el cursor».
+INFO_TOLERANCE_PIXELS = 4
+
+
+def get_feature_info(state, layers: dict, query: dict) -> Response:
+    """Entidades de las capas consultadas bajo el píxel (I, J) de una imagen como la de GetMap."""
+    from rasterio.warp import transform
+    from shapely.geometry import Point, shape
+
+    version = query.get("version", "1.3.0")
+    names = requested_layers(query, layers, "query_layers")
+    crs, width, height, box = map_view(query)
+    info_format = query.get("info_format", "text/plain").lower()
+    if info_format not in INFO_FORMATS:
+        raise OgcError(f"INFO_FORMAT admitido: {', '.join(INFO_FORMATS)}.", "InvalidFormat", "INFO_FORMAT")
+    column_key, row_key = ("i", "j") if version == "1.3.0" else ("x", "y")
+    try:
+        column, row = int(query.get(column_key, "")), int(query.get(row_key, ""))
+    except ValueError:
+        raise OgcError(f"{column_key.upper()} y {row_key.upper()} deben ser números enteros.", "InvalidPoint",
+                       column_key.upper()) from None  # fmt: skip
+    if not (0 <= column < width and 0 <= row < height):
+        raise OgcError("El punto consultado queda fuera de la imagen.", "InvalidPoint", column_key.upper())
+    try:
+        limit = int(query.get("feature_count", "1"))
+        if limit < 1:
+            raise ValueError
+    except ValueError:
+        raise OgcError("FEATURE_COUNT debe ser un entero positivo.", locator="FEATURE_COUNT") from None
+    limit = min(limit, MAX_INFO_FEATURES)
+
+    step_x, step_y = (box[2] - box[0]) / width, (box[3] - box[1]) / height
+    x, y = box[0] + (column + 0.5) * step_x, box[3] - (row + 0.5) * step_y
+    if crs == "EPSG:3857":
+        lons, lats = transform("EPSG:3857", "EPSG:4326", [x, x + step_x, x], [y, y, y + step_y])
+    else:
+        lons, lats = [x, x + step_x, x], [y, y, y + step_y]
+    point = Point(lons[0], lats[0])
+    tolerance = INFO_TOLERANCE_PIXELS * max(abs(lons[1] - lons[0]), abs(lats[2] - lats[0]))
+
+    found = []
+    for name in names:
+        hits = []
+        for number, feature in enumerate(features(state, layers[name]), start=1):
+            item = shape(feature["geometry"])
+            distance = item.distance(point)
+            # Una superficie cuenta solo si contiene el punto; una línea o un punto, si queda cerca.
+            if distance <= (0.0 if item.geom_type.endswith("Polygon") else tolerance):
+                hits.append((distance, number, feature))
+        hits.sort(key=lambda hit: (hit[0], hit[1]))
+        found += [(name, number, feature) for _, number, feature in hits[:limit]]
+        if len(found) >= limit:
+            break
+    found = found[:limit]
+
+    headers = {"Cache-Control": "public, max-age=60"}
+    if info_format == "application/json":
+        body = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "id": f"{name}.{number}",
+                    "geometry": None,
+                    "properties": {"capa": name} | feature["properties"],
+                }
+                for name, number, feature in found
+            ],
+        }
+        return Response(json.dumps(body), media_type="application/json", headers=headers)
+    if not found:
+        text = "Sin entidades publicadas en el punto consultado.\n"
+    else:
+        text = "".join(
+            f"Capa: {name}\n"
+            + "".join(f"  {key}: {value}\n" for key, value in feature["properties"].items() if value is not None)
+            for name, _, feature in found
+        )
+    return Response(text, media_type="text/plain; charset=utf-8", headers=headers)
 
 
 @router.get("/ogc/wms")
@@ -338,6 +437,8 @@ def wms(request: Request):
             return wms_capabilities(request, published(request.app.state))
         if operation == "getmap":
             return get_map(request.app.state, published(request.app.state), query)
+        if operation == "getfeatureinfo":
+            return get_feature_info(request.app.state, published(request.app.state), query)
         raise OgcError("Operación no admitida.", "OperationNotSupported", "REQUEST")
     except OgcError as error:
         return exception_report(error, "WMS")

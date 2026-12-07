@@ -196,7 +196,7 @@ def test_vector_layers_are_drawn_over_a_background(site):
         ({"BBOX": "nan,0,1,1"}, "InvalidParameterValue"),
         ({"BBOX": "1,1,0,0"}, "InvalidParameterValue"),
         ({"BGCOLOR": "rojo"}, "InvalidParameterValue"),
-        ({"REQUEST": "GetFeatureInfo"}, "OperationNotSupported"),
+        ({"REQUEST": "GetLegendGraphic"}, "OperationNotSupported"),
         ({"SERVICE": "WCS"}, "InvalidParameterValue"),
     ],
 )
@@ -215,6 +215,82 @@ def test_wms_reports_bad_requests_as_ogc_exceptions(site, change, code):
     response = TestClient(app).get("/ogc/wms", params=query | change)
     assert response.status_code == 400
     assert ET.fromstring(response.content)[0].attrib["code"] == code
+
+
+INFO_QUERY = {
+    "REQUEST": "GetFeatureInfo",
+    "VERSION": "1.3.0",
+    "CRS": "CRS:84",
+    "BBOX": "-79.66,0.95,-79.64,0.97",
+    "WIDTH": 200,
+    "HEIGHT": 200,
+    "LAYERS": VECTOR,
+    "QUERY_LAYERS": VECTOR,
+    "INFO_FORMAT": "application/json",
+}
+
+
+def test_feature_info_is_announced_and_returns_what_lies_under_the_pixel(site):
+    app, _, (west, south, east, north) = site
+    client = TestClient(app)
+    capabilities = ET.fromstring(get(client, "wms", REQUEST="GetCapabilities").content)
+    assert capabilities.find(".//wms:GetFeatureInfo/wms:Format", NS).text == "text/plain"
+    assert {layer.attrib["queryable"] for layer in capabilities.findall(".//wms:Layer[@queryable]", NS)} == {"1"}
+    # La vía pasa por la fila 50 (latitud 0,965); el mismo píxel que dibuja GetMap.
+    road = get(client, "wms", I=100, J=50, **INFO_QUERY).json()
+    assert [f["properties"] for f in road["features"]] == [{"capa": VECTOR, "index": 0}]
+    assert road["features"][0]["id"] == f"{VECTOR}.1"
+    # Un píxel alejado de toda entidad devuelve una colección vacía.
+    assert get(client, "wms", I=5, J=5, **INFO_QUERY).json()["features"] == []
+    # El polígono tiene un hueco: dentro del hueco no hay nada; entre el hueco y el borde, sí.
+    assert get(client, "wms", I=100, J=130, **INFO_QUERY).json()["features"] == []
+    assert get(client, "wms", I=82, J=130, **INFO_QUERY).json()["features"][0]["properties"]["index"] == 1
+
+    # El mapa publicado responde con su clase: arriba «Muy baja», abajo «Muy alta».
+    box = {"BBOX": f"{west},{south},{east},{north}", "WIDTH": 100, "HEIGHT": 100}
+    layers = {"LAYERS": "susceptibilidad", "QUERY_LAYERS": "susceptibilidad"}
+    upper = get(client, "wms", I=50, J=10, **(INFO_QUERY | box | layers)).json()["features"][0]["properties"]
+    lower = get(client, "wms", I=50, J=90, **(INFO_QUERY | box | layers)).json()["features"][0]["properties"]
+    assert (upper["clase"], lower["clase"]) == (1, 5) and upper["nombre"] == "Muy baja"
+
+
+def test_feature_info_plain_text_axis_order_and_mercator(site):
+    app, _, _ = site
+    client = TestClient(app)
+    plain = get(client, "wms", I=100, J=50, **(INFO_QUERY | {"INFO_FORMAT": "text/plain"}))
+    assert plain.headers["content-type"].startswith("text/plain")
+    assert plain.text == f"Capa: {VECTOR}\n  index: 0\n"
+    empty = get(client, "wms", I=5, J=5, **(INFO_QUERY | {"INFO_FORMAT": "text/plain"}))
+    assert empty.text.startswith("Sin entidades")
+    # WMS 1.1.1 usa X y Y, SRS y longitud, latitud; WMS 1.3.0 con EPSG:4326 usa latitud, longitud.
+    old = {"VERSION": "1.1.1", "SRS": "EPSG:4326"}
+    assert get(client, "wms", X=100, Y=50, **(INFO_QUERY | old)).json()["features"][0]["properties"]["index"] == 0
+    swapped = {"CRS": "EPSG:4326", "BBOX": "0.95,-79.66,0.97,-79.64"}
+    assert get(client, "wms", I=100, J=50, **(INFO_QUERY | swapped)).json()["features"][0]["properties"]["index"] == 0
+    x, y = rasterio.warp.transform("EPSG:4326", "EPSG:3857", [-79.66, -79.64], [0.95, 0.97])
+    projected = {"CRS": "EPSG:3857", "BBOX": f"{x[0]},{y[0]},{x[1]},{y[1]}"}
+    found = get(client, "wms", I=100, J=50, **(INFO_QUERY | projected)).json()["features"]
+    assert [f["properties"]["index"] for f in found] == [0]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"QUERY_LAYERS": "otra"},
+        {"QUERY_LAYERS": ""},
+        {"INFO_FORMAT": "text/html"},
+        {"I": "x"},
+        {"J": "200"},
+        {"I": "-1"},
+        {"FEATURE_COUNT": "0"},
+        {"CRS": "EPSG:32617"},
+    ],
+)
+def test_feature_info_reports_bad_requests_as_ogc_exceptions(site, change):
+    app, _, _ = site
+    response = get(TestClient(app), "wms", **({"I": 10, "J": 10} | INFO_QUERY | change))
+    assert response.status_code == 400
+    assert ET.fromstring(response.content)[0].tag.endswith("ServiceException")
 
 
 def test_features_come_as_gml_and_geojson_with_filter_and_paging(site):
