@@ -17,7 +17,7 @@ export default function PublicViewer() {
   const { session } = useAuth()
   const { data: layers, error, loading, load } = useLoad(
     () => unwrap(supabase.rpc('published_layers'), 'No se pudieron cargar las capas publicadas.'), [])
-  const [hidden, setHidden] = useState(() => new Set())
+  const [choice, setChoice] = useState({})
   const [geometries, setGeometries] = useState({})
   const [geometryError, setGeometryError] = useState('')
   const published = useLoad(() => unwrap(supabase.rpc('published_map'), 'No se pudo cargar el mapa publicado.'), [])
@@ -25,26 +25,29 @@ export default function PublicViewer() {
   const preview = usePreview(map)
   const filter = useClassFilter(preview.url, map?.colors)
   const [opacity, setOpacity] = useState(0.7)
+  // Con un mapa publicado las capas empiezan apagadas para que no lo tapen.
+  const onByDefault = !published.loading && !map
+  const isOn = (id) => choice[id] ?? onByDefault
 
   useEffect(() => {
     let alive = true
     setGeometryError('')
-    ;(layers || []).filter((l) => !hidden.has(l.version_id) && !geometries[l.version_id]).forEach((l) => {
+    ;(layers || []).filter((l) => isOn(l.version_id) && !geometries[l.version_id]).forEach((l) => {
       fetchGeometry('published_layer_geojson', l.version_id)
         .then((data) => alive && setGeometries((g) => ({ ...g, [l.version_id]: data })))
         .catch(() => alive && setGeometryError(`No se pudo dibujar «${l.layer_name}».`))
     })
     return () => { alive = false }
-  }, [layers, hidden]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layers, choice, onByDefault]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const vectors = (layers || [])
-    .filter((l) => !hidden.has(l.version_id) && geometries[l.version_id])
+    .filter((l) => isOn(l.version_id) && geometries[l.version_id])
     .map((l) => ({ id: l.version_id, name: l.layer_name, category: l.category, data: geometries[l.version_id] }))
   const visible = [
     ...(map && filter.image ? [{ id: `map-${map.model_id}`, image: filter.image, bounds: map.preview_bounds, opacity }] : []),
     ...vectors
   ]
-  const toggle = (id) => setHidden((current) => { const next = new Set(current); next.has(id) ? next.delete(id) : next.add(id); return next })
+  const toggle = (id) => setChoice((current) => ({ ...current, [id]: !isOn(id) }))
 
   return <div className="min-h-[100dvh]">
     <header className="plano-grid pt-safe text-white">
@@ -58,7 +61,7 @@ export default function PublicViewer() {
       <h1 className="text-[28px] font-extrabold sm:text-[34px]">{map ? 'Susceptibilidad a inundaciones en Esmeraldas' : 'Capas geográficas de Esmeraldas'}</h1>
       <p className="mt-1 max-w-2xl text-muted">{map ? <>Modelo {map.number} · generado el <span className="num">{fmtDate(map.generated_at)}</span></> : 'Información publicada para estudiar la susceptibilidad a inundaciones en la zona urbana.'}</p>
 
-      {map && map.accepted !== true && <div className="mt-4"><Notice kind="error" title="Mapa preliminar: no está validado">Este modelo no alcanzó la calidad exigida (AUC-ROC <span className="num">{fmtNumber(map.auc, 3)}</span> y Brier <span className="num">{fmtNumber(map.brier, 3)}</span>; se pide al menos 0,92 y como máximo 0,10). Sirve para probar el sistema: no decidas con él si una zona es segura.</Notice></div>}
+      {map && map.accepted !== true && <div className="mt-4"><Notice kind="error" title="Mapa preliminar: no está validado">Este modelo no alcanzó la calidad exigida (AUC-ROC {fmtNumber(map.auc, 3)} y Brier {fmtNumber(map.brier, 3)}; se pide al menos 0,92 y como máximo 0,10). Sirve para probar el sistema: no decidas con él si una zona es segura.</Notice></div>}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
@@ -84,7 +87,7 @@ export default function PublicViewer() {
           <ul className="space-y-3">
             {layers?.map((l) => <li key={l.version_id} className="panel p-4">
               <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={!hidden.has(l.version_id)} onChange={() => toggle(l.version_id)} />
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={isOn(l.version_id)} onChange={() => toggle(l.version_id)} />
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-bold">{l.layer_name}</span>
                   <span className="mt-1 flex items-center gap-2 text-sm text-muted"><span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm border-2" style={{ borderColor: LAYER_STYLE[l.category]?.color, background: `${LAYER_STYLE[l.category]?.fillColor || '#ffffff'}33` }} />{CATEGORIES[l.category]?.label} · versión {l.version_number}</span>

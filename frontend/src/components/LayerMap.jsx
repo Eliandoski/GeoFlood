@@ -32,13 +32,15 @@ function TouchPan() {
 // [oeste, sur, este, norte] → esquinas que usa Leaflet.
 const corners = ([w, s, e, n]) => [[s, w], [n, e]]
 
-// Encuadra las capas visibles cada vez que cambia el conjunto.
+// Encuadra las capas visibles cada vez que cambia el conjunto. Si hay un mapa (imagen), manda su extensión:
+// una capa que sale de la ciudad (el río) no debe alejar la vista.
 function Fit({ layers }) {
   const map = useMap()
   const signature = layers.map((l) => l.id).join('|')
   useEffect(() => {
     const bounds = L.latLngBounds([])
-    layers.forEach((layer) => { const b = layer.image ? L.latLngBounds(corners(layer.bounds)) : L.geoJSON(layer.data).getBounds(); if (b.isValid()) bounds.extend(b) })
+    const images = layers.filter((l) => l.image)
+    ;(images.length ? images : layers).forEach((layer) => { const b = layer.image ? L.latLngBounds(corners(layer.bounds)) : L.geoJSON(layer.data).getBounds(); if (b.isValid()) bounds.extend(b) })
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16, animate: false })
   }, [signature, map]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
