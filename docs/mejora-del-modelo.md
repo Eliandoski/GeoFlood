@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 15). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 16). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -443,9 +443,28 @@ La primera ejecución dio **R2 = 0,536** y **R3 = 0,474** (peor que al azar). La
 
 Código: [prueba con la provincia](../scripts/analisis/provincia.py).
 
-## 15. Qué hacer después
+## 15. Análisis declarado: distancia y altura sobre los ríos principales
 
-Van siete intentos y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1, otros algoritmos, las herramientas del artículo y los datos de toda la provincia (secciones 7 a 14). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
+Escrito el 9 de diciembre de 2026, **antes de calcular las variables**. Es el **octavo intento** sobre las mismas celdas de prueba, así que una mejora pequeña podría deberse al azar.
+
+**Motivo.** Las inundaciones grandes de la ciudad son desbordes de los ríos Teaone y Esmeraldas. La distancia a cauces del modelo 3 trata igual a un río y a una zanja, y la elevación es sobre el nivel del mar, no sobre el río vecino. La sección 7 probó HAND, que mide la altura sobre **cualquier** drenaje.
+
+| Elemento | Fijado |
+|---|---|
+| Variables nuevas | Distancia a los ríos principales y altura del terreno sobre el punto más cercano de esos ríos |
+| Ríos principales | Líneas de OpenStreetMap llamadas Esmeraldas o Teaone (Tiaone) y las superficies de río |
+| Resto | Igual que el modelo 3, con las dos variables añadidas; el VIF decide como siempre |
+| Criterio | Diferencia media de AUC mayor de 0,03 y positiva en al menos 8 de 10 sorteos |
+
+### Resultado
+
+**No cumple: empeora.** AUC 0,737 frente a 0,772 y Brier 0,216 frente a 0,200; diferencia media −0,035, positiva en 0 de 10 sorteos. El VIF excluyó la elevación, por su relación con la altura sobre el río. No se probó forzarla a quedarse: sería ajustar tras ver el resultado.
+
+Código: [ríos principales](../scripts/analisis/rios_principales.py).
+
+## 16. Qué hacer después
+
+Van ocho intentos y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1, otros algoritmos, las herramientas del artículo y los datos de toda la provincia (secciones 7 a 15). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
 
 **Fuentes en línea ya revisadas y descartadas** (7 de diciembre de 2026):
 
