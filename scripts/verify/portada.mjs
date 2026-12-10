@@ -1,4 +1,4 @@
-// Dibuja la carta de la portada (frontend/public/img/carta.jpg y carta-ancha.jpg) con datos reales: el mapa publicado y la red vial
+// Dibuja la carta de la portada (frontend/public/img/carta.jpg) con datos reales: el mapa publicado y la red vial
 // publicada (solo lectura, con la clave pública) y el agua y la línea de costa de OpenStreetMap (ODbL).
 //   VITE_SUPABASE_URL=… VITE_SUPABASE_PUBLISHABLE_KEY=… node portada.mjs
 import { mkdirSync } from 'node:fs'
@@ -28,14 +28,12 @@ for (let after = -1; layer && after !== null;) {
   after = page.next
 }
 
-// Dos encuadres: cuadrado para el teléfono y apaisado, con la ciudad a la izquierda, para el escritorio.
+// Encuadre cuadrado alrededor de la ciudad.
 const cx = (west + east) / 2
 const cy = (south + north) / 2
 const square = Math.max(east - west, north - south) * 1.3
-const tall = (north - south) * 1.12
 const FRAMES = [
-  { file: 'carta.jpg', width: 1800, height: 1800, w: cx - square / 2, n: cy + square / 2, scale: 1800 / square },
-  { file: 'carta-ancha.jpg', width: 2400, height: 1300, w: cx - 0.29 * 2400 / (1300 / tall), n: cy + tall / 2, scale: 1300 / tall }
+  { file: 'carta.jpg', width: 1800, height: 1800, w: cx - square / 2, n: cy + square / 2, scale: 1800 / square }
 ]
 
 const bbox = `${south - 0.07},${west - 0.12},${north + 0.07},${east + 0.2}`
@@ -93,14 +91,14 @@ for (let v = Math.ceil(box.w / 0.02) * 0.02; v < box.e; v += 0.02) ticks.push(`<
 for (let v = Math.ceil(box.s / 0.02) * 0.02; v < box.n; v += 0.02) ticks.push(`<path d="M0 ${y(v)}H${width}"/>`)
 
 return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<rect width="${width}" height="${height}" fill="#F4C85A"/>
-<path d="${sea}" fill="#8FD8D2"/>
-${[...rivers, ...lakes].map((d) => `<path d="${d}" fill="#8FD8D2" fill-rule="evenodd" stroke="#0E1B2C" stroke-width="1.4"/>`).join('')}
-${coast.map((c) => `<path d="${path(c)}" fill="none" stroke="#0E1B2C" stroke-width="2.4"/>`).join('')}
+<rect width="${width}" height="${height}" fill="#F7F5F0"/>
+<path d="${sea}" fill="#BFDFE6"/>
+${[...rivers, ...lakes].map((d) => `<path d="${d}" fill="#BFDFE6" fill-rule="evenodd" stroke="#0B1F33" stroke-width="1.4"/>`).join('')}
+${coast.map((c) => `<path d="${path(c)}" fill="none" stroke="#0B1F33" stroke-width="2.4"/>`).join('')}
 <image href="data:image/png;base64,${classes}" x="${x(west)}" y="${y(north)}" width="${x(east) - x(west)}" height="${y(south) - y(north)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>
-<path d="${lines}" fill="none" stroke="#0E1B2C" stroke-width="1" opacity="0.32"/>
-<g stroke="#0E1B2C" stroke-width="1" opacity="0.18">${ticks.join('')}</g>
-<g fill="#0E1B2C" font-family="'Segoe UI', sans-serif" font-style="italic" font-weight="600" font-size="34" letter-spacing="2" text-anchor="middle">
+<path d="${lines}" fill="none" stroke="#0B1F33" stroke-width="1" opacity="0.32"/>
+<g stroke="#0B1F33" stroke-width="1" opacity="0.18">${ticks.join('')}</g>
+<g fill="#0B1F33" font-family="'Segoe UI', sans-serif" font-style="italic" font-weight="600" font-size="34" letter-spacing="2" text-anchor="middle">
 <text x="${x(-79.708)}" y="${y(0.9905)}">Océano Pacífico</text>
 <text transform="translate(${x(-79.6285)} ${y(0.931)}) rotate(-76)">Río Esmeraldas</text>
 <text x="${x(-79.7105)}" y="${y(0.887)}">Río Teaone</text>
@@ -116,7 +114,7 @@ try {
   for (const frame of FRAMES) {
     const page = await browser.newPage({ viewport: { width: frame.width, height: frame.height } })
     await page.setContent(`<style>body{margin:0}svg{display:block}</style>${draw(frame)}`)
-    await page.screenshot({ path: `${out}${frame.file}`, type: 'jpeg', quality: 76 })
+    await page.screenshot({ path: `${out}${frame.file}`, type: 'jpeg', quality: 84 })
     await page.close()
   }
 } finally {

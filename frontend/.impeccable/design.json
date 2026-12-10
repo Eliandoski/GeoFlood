@@ -17,33 +17,33 @@
       "refersTo": "button-primary",
       "description": "Acción principal de la pantalla.",
       "html": "<button class=\"ds-btn-primary\">Usar mi ubicación</button>",
-      "css": ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #B8146C; color: #fff; font-weight: 700; } .ds-btn-primary:hover { background: #960F57; } .ds-btn-primary:focus-visible { outline: 3px solid #0E1B2C; box-shadow: 0 0 0 6px #F4C85A; }"
+      "css": ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #0F766E; color: #fff; font-weight: 700; } .ds-btn-primary:hover { background: #0B5F59; } .ds-btn-primary:focus-visible { outline: 3px solid #0F766E; outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "Carta del río",
-    "overview": "La ciudad se presenta como una carta: tierra amarilla, agua turquesa y la susceptibilidad en cinco azules, como profundidades. La imagen principal es el propio mapa con datos reales. Las palabras siguen siendo llanas y la advertencia de «preliminar» se ve sin buscarla.",
+    "northStar": "Agua clara",
+    "overview": "Un servicio público ordenado y fácil: fondo claro, tinta marina, verde azulado para actuar y la susceptibilidad en cinco azules. La portada y el panel comparten colores, logo, botones y superficies.",
     "keyCharacteristics": [
-      "Secciones a todo el ancho, cada una con su color.",
-      "El mapa real y fotos de la ciudad con su crédito; nada de ilustraciones genéricas.",
-      "Superficies planas, sin sombras."
+      "La imagen principal es el propio mapa con datos reales.",
+      "Fotos de la ciudad, nítidas y con su crédito; nada de ilustraciones genéricas.",
+      "Esquinas redondeadas y sombra suave."
     ],
     "rules": [
       {
         "name": "La regla del color con significado",
-        "body": "El magenta se toca, el amarillo es tierra o advertencia, los cinco azules son dato.",
+        "body": "El verde se toca, el coral es urgencia o error, los cinco azules son dato.",
         "section": "colors"
       }
     ],
     "dos": [
       "Do dibujar la imagen principal con datos reales y rehacerla si cambia el mapa publicado.",
       "Do acompañar cada color de clase con su nombre y número.",
-      "Do citar autor y licencia de cada foto."
+      "Do citar autor y licencia de cada foto.",
+      "Do decir «Dato preliminar» junto al nivel de un punto cuando el modelo no está aceptado."
     ],
     "donts": [
-      "Don't mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.",
       "Don't presentar la susceptibilidad como alerta o pronóstico.",
-      "Don't usar magenta para decorar."
+      "Don't abrir la portada ni el mapa con recuadros de advertencia."
     ]
   }
 }

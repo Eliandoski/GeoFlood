@@ -23,7 +23,7 @@ export default function Publication() {
     {loading && !data && <ListSkeleton />}
     {data && <div className="space-y-8">
       <section aria-labelledby="titulo-publico">
-        <h2 id="titulo-publico" className="border-b-2 border-ink pb-2 text-lg font-extrabold">En el visor público ahora</h2>
+        <h2 id="titulo-publico" className="border-b border-rule pb-2 text-lg font-extrabold">En el visor público ahora</h2>
         <p className="mt-3">{data.map ? <>Mapa del <Link className="font-bold text-plano underline" to={`/tecnico/modelos/${data.map.model_id}`}>modelo {data.map.number}</Link> (publicado el {fmtDate(data.map.published_at)}).{data.map.accepted !== true && ' Se muestra como preliminar.'}</> : 'Ningún mapa publicado.'}</p>
         <ul className="mt-2 list-disc pl-5">{data.layers.map((l) => <li key={l.version_id}><Link className="text-plano underline" to={`/tecnico/capas/${l.version_id}`}>{l.layer_name}</Link> <span className="text-sm text-muted">· {CATEGORIES[l.category]?.label} · {fmtNumber(l.feature_count, 0)} entidades</span></li>)}</ul>
         {data.layers.length === 0 && <p className="mt-1 text-muted">Ninguna capa publicada.</p>}
@@ -31,7 +31,7 @@ export default function Publication() {
       </section>
 
       <section aria-labelledby="titulo-descargas">
-        <h2 id="titulo-descargas" className="border-b-2 border-ink pb-2 text-lg font-extrabold">Reportes y descargas por modelo</h2>
+        <h2 id="titulo-descargas" className="border-b border-rule pb-2 text-lg font-extrabold">Reportes y descargas por modelo</h2>
         {data.models.length === 0 && <div className="mt-3"><Empty title="Todavía no hay modelos terminados" /></div>}
         <ul>
           {data.models.map((model) => <li key={model.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3">
@@ -42,7 +42,7 @@ export default function Publication() {
       </section>
 
       {API_URL && <section aria-labelledby="titulo-sig">
-        <h2 id="titulo-sig" className="border-b-2 border-ink pb-2 text-lg font-extrabold">Servicios para programas SIG</h2>
+        <h2 id="titulo-sig" className="border-b border-rule pb-2 text-lg font-extrabold">Servicios para programas SIG</h2>
         <p className="mt-3">Solo incluyen lo publicado. Añade estas direcciones en QGIS u otro programa.</p>
         {[['WMS (imágenes)', 'wms', 'WMS'], ['WFS (entidades)', 'wfs', 'WFS']].map(([label, path, service]) => <p key={path} className="mt-2"><span className="font-bold">{label}</span><code className="block break-all text-sm">{`${API_URL}/ogc/${path}?service=${service}&request=GetCapabilities`}</code></p>)}
       </section>}

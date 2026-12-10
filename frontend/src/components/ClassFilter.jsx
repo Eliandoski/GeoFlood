@@ -23,7 +23,7 @@ export function useClassFilter(url, colors) {
 export function ClassFilter({ classes, colors, filter }) {
   return <fieldset className="min-w-0">
     <legend className="sr-only">Clases visibles en el mapa</legend>
-    <p aria-hidden="true" className="border-b-2 border-ink py-2 text-lg font-extrabold">Susceptibilidad · cinco clases</p>
+    <p aria-hidden="true" className="border-b border-rule py-2 text-lg font-extrabold">Susceptibilidad · cinco clases</p>
     <p className="py-1.5 text-sm text-muted">Desmarca un nivel para ocultarlo del mapa.</p>
     <ul className="space-y-1">
       {classes.map((row, i) => <li key={row.class}>

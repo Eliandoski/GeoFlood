@@ -14,9 +14,10 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   button, a, label, summary { touch-action: manipulation; }
   button { -webkit-user-select: none; user-select: none; }
-  ::selection { background: theme('colors.warn'); color: theme('colors.ink'); }
-  /* Foco inconfundible: contorno oscuro con halo amarillo, visible sobre blanco, verde y tinta. */
-  :focus-visible { outline: 3px solid theme('colors.ink'); outline-offset: 0; box-shadow: 0 0 0 6px theme('colors.warn'); }
+  ::selection { background: theme('colors.menta'); color: theme('colors.ink'); }
+  /* Foco visible: contorno verde sobre claro y menta sobre oscuro. */
+  :focus-visible { outline: 3px solid theme('colors.plano.DEFAULT'); outline-offset: 2px; }
+  .bg-ink :focus-visible, .bg-plano :focus-visible { outline-color: theme('colors.menta'); }
   h1, h2, h3 { letter-spacing: -.015em; text-wrap: balance; line-height: 1.15; }
   p { text-wrap: pretty; }
   a { text-underline-offset: .2em; }
@@ -27,35 +28,34 @@
 
 @layer components {
   /* 16px mínimo en campos: evita el zoom automático de iOS al enfocar. */
-  .field { @apply block w-full rounded border-2 border-ink bg-white px-3.5 text-base text-ink outline-none placeholder:text-muted; min-height: 48px; min-width: 0; }
+  .field { @apply block w-full rounded-lg border border-rule bg-white px-3.5 text-base text-ink outline-none transition-colors placeholder:text-muted hover:border-ink; min-height: 48px; min-width: 0; }
   textarea.field { @apply py-3; }
-  select.field { @apply pr-10; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230E1B2C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  select.field { @apply pr-10; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230B1F33' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
   input[type='file'].field { @apply py-2; }
-  input[type='file'].field::file-selector-button { @apply mr-3 rounded-sm border-0 bg-wash px-3 py-1.5 font-bold text-ink; }
+  input[type='file'].field::file-selector-button { @apply mr-3 rounded-md border-0 bg-wash px-3 py-1.5 font-bold text-ink; }
   .field:user-invalid { @apply border-mark; }
   .label { @apply mb-1.5 block text-base font-bold text-ink; }
   .hint { @apply mt-1.5 block text-sm text-muted; }
   .field-error { @apply mt-1.5 hidden text-sm font-bold text-mark-ink; }
   .field:user-invalid ~ .field-error { display: block; }
 
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded px-5 text-base font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50; min-height: 48px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .btn-primary { @apply btn bg-senal text-white hover:bg-senal-700 active:bg-senal-900; }
-  .cartela { background: theme('colors.paper'); border: 6px double theme('colors.ink'); }
-  .btn-secondary { @apply btn border-2 border-ink bg-white text-ink hover:bg-wash active:bg-line; }
-  .btn-ghost { @apply btn px-2.5 text-plano underline decoration-1 hover:decoration-2; min-height: 44px; }
-  .btn-danger { @apply btn border-2 border-mark-ink bg-white text-mark-ink hover:bg-mark-50; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 text-base font-bold transition duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; min-height: 48px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .btn-primary { @apply btn bg-plano text-white shadow-suave hover:bg-plano-700 active:bg-plano-900; }
+  .btn-secondary { @apply btn border border-rule bg-white text-ink hover:border-ink hover:bg-wash; }
+  .btn-ghost { @apply btn px-2.5 text-plano hover:bg-plano-50; min-height: 44px; }
+  .btn-danger { @apply btn border border-mark-ink bg-white text-mark-ink hover:bg-mark-50; }
 
-  .panel { @apply rounded border border-line bg-white; }
-  .card { @apply panel p-4 sm:p-5; }
-  .badge { @apply inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[13px] font-bold leading-none; }
+  .panel { @apply rounded-2xl border border-line bg-white shadow-suave; }
+  .card { @apply panel p-4 sm:p-6; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] font-bold leading-none; }
 
-  .notice { @apply flex gap-3 rounded border-2 p-3.5 text-base; }
+  .notice { @apply flex gap-3 rounded-xl border p-4 text-base; }
   .notice-error { @apply notice border-mark bg-mark-50 text-mark-ink; }
-  .notice-ok { @apply notice border-leaf-ink bg-leaf text-leaf-ink; }
-  .notice-info { @apply notice border-line bg-wash text-ink; }
-  .notice-warn { @apply notice border-ink bg-sand text-ink; }
+  .notice-ok { @apply notice border-leaf-ink/30 bg-leaf text-leaf-ink; }
+  .notice-info { @apply notice border-line bg-white text-ink; }
+  .notice-warn { @apply notice border-sand-ink/30 bg-sand text-ink; }
 
-  .map { height: min(460px, 62dvh); width: 100%; border-radius: 4px; overflow: hidden; border: 1px solid theme('colors.ink'); isolation: isolate; }
+  .map { height: min(460px, 62dvh); width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid theme('colors.line'); isolation: isolate; }
   .skeleton { @apply rounded-sm bg-wash; animation: pulse 1.4s ease-in-out infinite; }
   .spinner { display: inline-block; width: 1.05em; height: 1.05em; border-radius: 9999px; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 
@@ -73,14 +73,14 @@
   .data-table { @apply w-full border-collapse text-[15px]; }
   .data-table caption { @apply mb-2 text-left font-bold; }
   .data-table th, .data-table td { @apply border-b border-line px-2 py-2 text-left align-top; }
-  .data-table thead th { @apply border-b-2 border-ink; }
+  .data-table thead th { @apply border-b border-rule bg-wash text-sm font-bold text-muted; }
 }
 
 @container (width < 560px) {
   .data-table, .data-table tbody, .data-table tr, .data-table th, .data-table td { display: block; }
   .data-table caption { display: block; }
   .data-table thead { display: none; }
-  .data-table tr { @apply mb-3 border border-line; }
+  .data-table tr { @apply mb-3 overflow-hidden rounded-xl border border-line; }
   .data-table tbody th { @apply bg-wash; }
   .data-table td::before { content: attr(data-label) ": "; @apply font-semibold text-muted; }
 }
@@ -96,16 +96,13 @@
 .leaflet-container { font-family: theme('fontFamily.sans'); background: theme('colors.wash'); }
 /* Con la pantalla escalada (110 %, 125 %…) pueden verse líneas entre teselas: la mezcla «plus-lighter»
    de Leaflet 1.9.4 suma el color donde se solapan. Mezcla normal y un píxel entero de solape. */
-.leaflet-container img.leaflet-tile { mix-blend-mode: normal; width: 257px !important; height: 257px !important; }
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal !important; width: 257px !important; height: 257px !important; }
 .leaflet-bar a, .leaflet-control-layers-toggle { width: 40px !important; height: 40px !important; line-height: 40px !important; color: theme('colors.ink') !important; }
-.leaflet-bar, .leaflet-control-layers { border: 2px solid theme('colors.ink') !important; border-radius: 4px !important; overflow: hidden; box-shadow: none !important; }
+.leaflet-bar, .leaflet-control-layers { border: 0 !important; border-radius: 12px !important; overflow: hidden; box-shadow: theme('boxShadow.suave') !important; }
 .leaflet-container:focus-visible { box-shadow: inset 0 0 0 3px theme('colors.ink'); outline: none; }
 .leaflet-control-layers-expanded { padding: 10px 12px !important; font-size: 15px; }
 
 .rise { animation: rise .32s cubic-bezier(.16,1,.3,1) both; }
-/* Portada: la carta se asienta una sola vez al abrir. */
-.asentar { animation: asentar 1.6s cubic-bezier(.16,1,.3,1) both; }
-@keyframes asentar { from { transform: scale(1.12); } to { transform: none; } }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .55; } }

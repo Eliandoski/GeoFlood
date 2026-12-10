@@ -51,7 +51,7 @@ export function PageHeader({ title, subtitle, back, actions }) {
   return <header className="mb-5 sm:mb-7">
     {back && <Link to={back} className="btn-ghost -ml-3 mb-1"><ArrowLeft size={20} aria-hidden="true" />Volver</Link>}
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0 flex-1 basis-64"><h1 className="break-words text-[28px] font-extrabold sm:text-[34px]">{title}</h1>{subtitle && <p className="mt-1 text-muted">{subtitle}</p>}</div>
+      <div className="min-w-0 flex-1 basis-64"><h1 className="break-words text-[28px] font-extrabold sm:text-[32px]">{title}</h1>{subtitle && <p className="mt-1 text-muted">{subtitle}</p>}</div>
       {actions}
     </div>
   </header>
@@ -78,7 +78,7 @@ export function Empty({ icon: Icon = CircleDashed, title, children, action }) {
 
 export function FilterTabs({ value, onChange, tabs, label = 'Filtrar' }) {
   return <div role="group" aria-label={label} className="mb-4 flex flex-wrap gap-2">
-    {tabs.map((t) => <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] px-4 py-2 text-[15px] font-semibold transition-colors ${value === t.id ? 'border-plano bg-plano text-white' : 'border-line bg-white text-ink hover:border-plano/50'}`} style={{ minHeight: 44 }}>
+    {tabs.map((t) => <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-semibold transition-colors ${value === t.id ? 'border-plano bg-plano text-white' : 'border-line bg-white text-ink hover:border-plano/50'}`} style={{ minHeight: 44 }}>
       {t.label}{t.count != null && <span className={`num rounded-full px-1.5 text-[13px] ${value === t.id ? 'bg-white/20' : 'bg-plano-50 text-plano'}`}>{t.count}</span>}
     </button>)}
   </div>

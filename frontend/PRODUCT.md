@@ -25,7 +25,8 @@ Mapa por celdas de 12,5 m de la propia ciudad, con las fuentes, las métricas y 
 
 - Seis módulos (ERS): datos geoespaciales; variables; análisis predictivo; mapas de susceptibilidad; visualización y
   exportación; administración y usuarios.
-- El modelo publicado **no está aceptado** (meta AUC-ROC ≥ 0,92 y Brier ≤ 0,10): se muestra siempre como preliminar.
+- El modelo publicado **no está aceptado** (meta AUC-ROC ≥ 0,92 y Brier ≤ 0,10): se indica como preliminar en la lectura de cada punto,
+  en las preguntas de la portada y en la fiabilidad del visor (sin recuadro de aviso arriba).
 - No predice cuándo habrá una inundación, no emite alertas y no usa precipitación. Emergencias: ECU 911.
 - Alojamiento sin costo (Vercel, Render, Supabase). Sin servicios que pidan tarjeta.
 

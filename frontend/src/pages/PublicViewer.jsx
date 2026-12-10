@@ -93,21 +93,17 @@ export default function PublicViewer() {
   return <div className="min-h-[100dvh]">
     <SiteHeader>
       <nav aria-label="Principal" className="flex items-center gap-1">
-        <Link to="/#como-funciona" className={headerLink}>Cómo funciona</Link>
+        <Link to="/#como-funciona" className={headerLink}>Cómo se hizo</Link>
         <Link to={session ? '/tecnico' : '/acceso'} className={headerLink}><LogIn size={18} aria-hidden="true" /><span className="max-sm:sr-only">{session ? 'Panel técnico' : 'Acceso técnico'}</span></Link>
       </nav>
     </SiteHeader>
 
-    {preliminary && <div role="note" className="border-b-2 border-ink bg-warn">
-      <p className="px-4 py-2 text-[15px] lg:px-6"><strong>Mapa preliminar: no está validado.</strong> No lo uses para decidir si una zona es segura. <a href="#fiabilidad" className="font-bold underline">Ver por qué</a></p>
-    </div>}
-
     <main>
       <div className="lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="mb-4 bg-agua px-4 pb-5 pt-5 lg:col-start-1 lg:row-start-1 lg:mb-0 lg:px-6">
+        <div className="px-4 pb-4 pt-6 lg:col-start-1 lg:row-start-1 lg:px-6">
           <h1 className="text-[30px] font-extrabold sm:text-[36px]">{published.loading ? 'Inundaciones en Esmeraldas' : map ? '¿Qué tan propensa a inundarse es tu zona?' : 'Capas geográficas de Esmeraldas'}</h1>
           {map && <>
-            <p className="mt-2">Acerca el mapa y toca tu calle, o usa tu ubicación.</p>
+            <p className="mt-2 text-muted">Acerca el mapa y toca tu calle, o usa tu ubicación.</p>
             <button type="button" className="btn-primary mt-3 w-full sm:w-auto" onClick={locate} disabled={locating || !reader}>{locating ? <span className="spinner" aria-hidden="true" /> : <LocateFixed size={20} aria-hidden="true" />}Usar mi ubicación</button>
             {locationError && <p role="alert" className="mt-2 text-[15px] font-bold text-mark-ink">{locationError}</p>}
           </>}
@@ -130,7 +126,7 @@ export default function PublicViewer() {
           </>}
 
           <section aria-labelledby="titulo-capas">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-ink"><h2 id="titulo-capas" className="py-2 text-lg font-extrabold">Capas publicadas</h2><RefreshButton onClick={() => { setGeometries({}); load(); published.load() }} loading={loading} /></div>
+            <div className="flex items-center justify-between gap-2 border-b border-rule"><h2 id="titulo-capas" className="py-2 text-lg font-extrabold">Capas publicadas</h2><RefreshButton onClick={() => { setGeometries({}); load(); published.load() }} loading={loading} /></div>
             {error && <div className="mt-3"><Notice kind="error">{error}</Notice></div>}
             {geometryError && <div className="mt-3"><Notice kind="error">{geometryError}</Notice></div>}
             {loading && !layers && <div className="mt-3"><ListSkeleton rows={2} /></div>}
@@ -155,11 +151,11 @@ export default function PublicViewer() {
             </ul>
           </section>
 
-          <p className="flex gap-3 border-2 border-ink p-3.5"><Phone className="mt-1 shrink-0" size={20} aria-hidden="true" /><span>¿Hay una inundación ahora? Llama al <a href="tel:911" className="font-extrabold underline">ECU 911</a>. Este visor no emite alertas.</span></p>
+          <p className="flex gap-3 rounded-xl bg-mark-50 p-4 text-mark-ink"><Phone className="mt-1 shrink-0" size={20} aria-hidden="true" /><span>¿Hay una inundación ahora? Llama al <a href="tel:911" className="font-extrabold underline">ECU 911</a>. Este visor no emite alertas.</span></p>
         </div>
       </div>
 
-      <section id="fiabilidad" aria-labelledby="titulo-fiabilidad" className="border-t-2 border-ink"><div className="mx-auto max-w-4xl px-4 py-12">
+      <section id="fiabilidad" aria-labelledby="titulo-fiabilidad" className="border-t border-line bg-wash"><div className="mx-auto max-w-4xl px-4 py-12">
         <h2 id="titulo-fiabilidad" className="text-[26px] font-extrabold sm:text-[32px]">Qué tan fiable es</h2>
         <div className="mt-3 max-w-[65ch] space-y-3">
           <p>El mapa compara unas zonas con otras: dice cuáles se parecen más a los lugares donde ya hubo inundaciones. <strong>No dice cuándo habrá una</strong>, ni la probabilidad real de que ocurra, y no usa datos de lluvia.</p>

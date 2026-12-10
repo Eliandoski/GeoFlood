@@ -1,29 +1,31 @@
 ---
 name: GeoFlood-AI
-description: La ciudad de Esmeraldas como una carta náutica donde cada vecino encuentra su barrio.
+description: Servicio público claro para que cada vecino de Esmeraldas encuentre su barrio en el mapa.
 colors:
-  plano: "#0B4F8A"
-  senal: "#B8146C"
-  senal-700: "#960F57"
-  tierra: "#F4C85A"
-  agua: "#8FD8D2"
-  ink: "#0E1B2C"
-  muted: "#3F4D63"
+  plano: "#0F766E"
+  plano-700: "#0B5F59"
+  plano-50: "#E6F4F2"
+  menta: "#5EEAD4"
+  ink: "#0B1F33"
+  muted: "#46586C"
   paper: "#FFFFFF"
-  wash: "#E9F4F4"
-  line: "#B7CBD6"
-  mark: "#C7321F"
+  wash: "#F3F6F9"
+  line: "#DCE3EB"
+  rule: "#8796A9"
+  warn: "#FCD97A"
+  mark: "#C53B2C"
+  mark-50: "#FDEEEB"
 typography:
   display:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "3.75rem"
-    fontWeight: 800
-    lineHeight: 1.02
-  headline:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "2.75rem"
+    fontSize: "3.5rem"
     fontWeight: 800
     lineHeight: 1.05
+  headline:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2.5rem"
+    fontWeight: 800
+    lineHeight: 1.25
   body:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -31,21 +33,23 @@ typography:
   data:
     fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
 rounded:
-  sm: "2px"
-  DEFAULT: "4px"
+  lg: "8px"
+  xl: "12px"
+  2xl: "16px"
+  3xl: "24px"
   full: "9999px"
 components:
   button-primary:
-    backgroundColor: "{colors.senal}"
+    backgroundColor: "{colors.plano}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.DEFAULT}"
+    rounded: "{rounded.xl}"
     height: "48px"
   button-primary-hover:
-    backgroundColor: "{colors.senal-700}"
+    backgroundColor: "{colors.plano-700}"
   button-secondary:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.DEFAULT}"
+    rounded: "{rounded.xl}"
     height: "48px"
 ---
 
@@ -53,54 +57,55 @@ components:
 
 ## Overview
 
-**Creative North Star: "Carta del río"**
+**Creative North Star: "Agua clara"**
 
-La ciudad se presenta como una carta: tierra amarilla, agua turquesa y la susceptibilidad en cinco azules, como profundidades. La imagen principal es el propio mapa con datos reales. Las palabras siguen siendo llanas y la advertencia de «preliminar» se ve sin buscarla.
+Un servicio público ordenado y fácil: fondo claro, tinta marina, verde azulado para actuar y la susceptibilidad en cinco azules. La portada y el panel comparten colores, logo, botones y superficies.
 
-- Secciones a todo el ancho, cada una con su color.
-- El mapa real y fotos de la ciudad con su crédito; nada de ilustraciones genéricas.
-- Superficies planas, sin sombras.
+- La imagen principal es el propio mapa con datos reales.
+- Fotos de la ciudad, nítidas y con su crédito; nada de ilustraciones genéricas.
+- Esquinas redondeadas y sombra suave.
 
 ## Colors
 
-- **Magenta de señal** (`senal`): solo la acción principal.
-- **Azul de carta** (`plano`): enlaces y estado activo en pantallas claras.
-- **Tierra** (`tierra`): fondo de la carta, aviso de preliminar y módulo activo sobre tinta.
-- **Agua** (`agua`): ríos, franjas de ayuda y texto secundario sobre tinta.
-- **Tinta marina** (`ink`): texto, cabecera, pie y menú del panel.
-- **Rojo** (`mark`): errores.
+- **Verde azulado** (`plano`): acción principal, enlaces y estado activo.
+- **Menta** (`menta`): estado activo e iconos sobre tinta.
+- **Tinta marina** (`ink`): texto, menú del panel, pie.
+- **Gris azulado** (`wash`, `line`, `rule`): fondos, divisiones y bordes de campos.
+- **Coral** (`mark`): ECU 911 y errores.
+- **Amarillo** (`warn`): advertencias dentro del panel.
 
-**La regla del color con significado.** El magenta se toca, el amarillo es tierra o advertencia, los cinco azules son dato.
+**La regla del color con significado.** El verde se toca, el coral es urgencia o error, los cinco azules son dato.
 
 ## Typography
 
-Atkinson Hyperlegible Next, autoalojada; Mono para direcciones y código. Títulos en peso 800 y grandes en la portada. Campos de 16 px como mínimo. Sin antetítulos.
+Atkinson Hyperlegible Next, autoalojada; Mono para direcciones y código. Títulos en peso 800. Campos de 16 px como mínimo. Sin antetítulos.
 
 ## Layout
 
-Portada: carta de borde a borde con la cartela a la derecha (en teléfono, carta arriba y cartela encima de su borde). Visor: columna de consulta y mapa fijo. Panel: menú de los seis módulos sobre tinta (18rem) y contenido de hasta 56rem; en teléfono, menú «Módulos». Sin desplazamiento horizontal.
+Portada: titular y botones a la izquierda, mapa a la derecha (en teléfono, apilados y con botón fijo abajo al bajar). Visor: columna de consulta y mapa fijo. Panel: menú de los seis módulos sobre tinta (17rem) y contenido de hasta 64rem; en teléfono, menú «Módulos». Acceso: foto y formulario en dos columnas. Sin desplazamiento horizontal.
 
 ## Elevation & Depth
 
-Sin sombras. La profundidad la dan los campos de color y los bordes.
+Dos sombras: `suave` para botones, paneles y controles del mapa; `elevada` para el mapa de portada y las fotos.
 
 ## Shapes
 
-Radio de 4px; círculos para los pasos y números de la portada. Cartela de doble filete.
+Radio de 8px en campos, 12px en botones, 16px en paneles y mapa, 24px en imágenes de portada. Etiquetas en píldora.
 
 ## Components
 
-- **Cartela:** caja blanca con borde doble de 6px en tinta, para el mensaje principal y el ECU 911.
-- **Botones:** 48px de alto; primario magenta, secundario con borde de tinta.
-- **Escala de niveles:** bloques de color contiguos con nombre, número y significado.
+- **Botones:** 48px de alto; primario verde azulado, secundario con borde.
+- **Panel:** tarjeta blanca sobre `wash`.
+- **Menú de módulos:** icono por módulo; la página actual en píldora menta.
+- **Escala de niveles:** cinco bloques de color con nombre, número y significado.
 - **Lectura del punto:** nivel grande, escala de cinco pasos y una frase.
-- **Foco:** contorno de tinta con halo amarillo.
+- **Foco:** contorno de 3px verde azulado (menta sobre fondos oscuros).
 
 ## Do's and Don'ts
 
 - **Do** dibujar la imagen principal con datos reales y rehacerla si cambia el mapa publicado.
 - **Do** acompañar cada color de clase con su nombre y número.
 - **Do** citar autor y licencia de cada foto.
-- **Don't** mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.
+- **Do** decir «Dato preliminar» junto al nivel de un punto cuando el modelo no está aceptado.
 - **Don't** presentar la susceptibilidad como alerta o pronóstico.
-- **Don't** usar magenta para decorar.
+- **Don't** abrir la portada ni el mapa con recuadros de advertencia; los límites van en la lectura del punto, las preguntas y la sección de fiabilidad.
