@@ -2,7 +2,7 @@
 
 Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Esmeraldas, Ecuador. Cubre los cinco módulos de la ERS: datos geoespaciales, variables, análisis predictivo, mapas y explicación, y visor con exportación, además de cuentas, bitácora, WMS/WFS y respaldo.
 
-**El modelo con datos reales no alcanza la calidad exigida** (AUC-ROC 0,652; se pide 0,92), por lo que **no hay ningún mapa publicado**. No hace monitoreo en tiempo real ni emite alertas oficiales.
+**El modelo con datos reales no alcanza la calidad exigida** (AUC-ROC 0,772; se pide 0,92). Desde el 2026-12-09 su mapa está publicado como **preliminar y no validado**, por decisión del equipo, para que el público pueda probar el sistema. No hace monitoreo en tiempo real ni emite alertas oficiales.
 
 ## Estado
 
@@ -13,7 +13,7 @@ Plataforma para identificar zonas susceptibles a inundaciones en la ciudad de Es
 | API, procesamiento, WMS y WFS en Render (gratuito) | <https://geoflood-api-cup5.onrender.com> |
 | Módulos 1 y 2 | En producción con datos reales ([fuentes](docs/fuentes-de-datos.md)); 10 variables en 127 s |
 | Módulos 3 y 4 | En producción; modelo, clases Jenks y SHAP en unos 2 minutos. **No aceptado** |
-| Módulo 5 | En producción: publicación (bloqueada para modelos no aceptados), visor con filtros, GeoTIFF, GeoJSON y reporte |
+| Módulo 5 | En producción: publicación (un modelo no aceptado se muestra como preliminar), visor con filtros, GeoTIFF, GeoJSON y reporte |
 | Transversal | Cuentas y roles, bitácora, incidentes, respaldo con restauración de ensayo |
 | Requisitos | 32 cumplen, 13 parciales, 1 no cumple, 2 pendientes ([trazabilidad](docs/trazabilidad.md)) |
 | Límite urbano municipal oficial | **Pendiente** |

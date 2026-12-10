@@ -17,13 +17,13 @@ Es la **verificación hecha por el desarrollo**. La aceptación formal con las p
 
 | Caso | Requisito | Resultado | Evidencia y límites |
 |---|---|---|---|
-| CP-001 | RIE-UI-001 Visor SIG | Parcial | Mapa, leyenda de cinco clases, filtros, fecha (N; filtro P en el panel). **No hay mapa publicado** en producción: ningún modelo está aceptado |
+| CP-001 | RIE-UI-001 Visor SIG | Parcial | Mapa, leyenda de cinco clases, filtros, fecha (N; filtro P en el panel). Desde el 2026-12-09 hay un mapa publicado, **preliminar**: el modelo no está aceptado |
 | CP-002 | RIE-UI-002 Gráficos SHAP | Cumple | P: importancia, efecto por valor y explicación por punto |
 | CP-003 | RIE-UI-003 Errores | Cumple | U, E: un fallo no deja resultados incompletos |
 | CP-046 | RIE-UI-004 Móvil | Cumple | E, P a 360-390 px sin desplazamiento horizontal |
 | CP-004 | RIE-HW-001 Equipos cliente | Parcial | Solo Microsoft Edge, con pantalla móvil simulada. Falta probar en teléfonos y otros navegadores |
 | CP-005 | RIE-SW-001 Identidad OIDC | Parcial | Tokens válidos e inválidos probados (U, E, P) con Supabase Auth; **no hay proveedor OAuth2/OIDC externo** |
-| CP-006 | RIE-SW-002 Formatos y WMS/WFS | Cumple | Importa GeoTIFF, GeoJSON y GeoPackage; WMS y WFS abiertos con GDAL (U). No probado en QGIS; en producción responden sin capas porque no hay nada publicado |
+| CP-006 | RIE-SW-002 Formatos y WMS/WFS | Cumple | Importa GeoTIFF, GeoJSON y GeoPackage; WMS y WFS abiertos con GDAL (U). No probado en QGIS; en producción sirven el mapa preliminar y tres capas (2026-12-09) |
 | CP-007 | RIE-CM-001 HTTPS | Cumple | P: Vercel, Render y Supabase |
 
 ## Funcionales
@@ -40,7 +40,7 @@ Es la **verificación hecha por el desarrollo**. La aceptación formal con las p
 | CP-015 | RF-008 Probabilidades | Cumple | U, P: valores de 0 a 1 solo en celdas válidas |
 | CP-016 | RF-009 Jenks | Cumple | U contra búsqueda exhaustiva; P: cinco clases y sus cortes |
 | CP-017 | RF-010 SHAP | Cumple | U y cada ejecución: coincide con el cálculo directo y suma la puntuación del modelo |
-| CP-018 | RF-011 Publicación | Parcial | Reglas (S), API (P: rechaza el modelo actual), visor y filtros (N). **Falta publicar un mapa real** |
+| CP-018 | RF-011 Publicación | Parcial | Reglas (S), API y visor (N). Mapa real publicado el 2026-12-09 (modelo 4) y comprobado sin cuenta en la web, WMS y WFS. Es **preliminar**: el modelo no está aceptado y se publica así por decisión del equipo |
 | CP-019 | RF-012 Exportación | Cumple | P: GeoTIFF, GeoJSON (26,19 km², igual que el mapa) y reporte en PDF con fecha, área y versión |
 | CP-020 | RF-013 Autorización | Cumple | U, S, E, P (positivos y negativos) |
 | CP-021 | RF-014 Auditoría | Cumple | S, P: autor, fecha y operación; consulta en el panel |
@@ -81,7 +81,7 @@ No se midió WMS GetMap en producción (no hay nada publicado).
 | CP-030 | RNF-RES-002 Contenedores | Cumple | Imagen con versiones fijadas y comprobadas al construir |
 | CP-031 | RNF-RES-003 Interoperabilidad | Parcial | WMS 1.3.0/1.1.1 y WFS 2.0 básicos, GeoPackage. `GetFeatureInfo` en WMS (texto y JSON, probado con respuestas simuladas); sin filtros OGC; no se pasó una batería de conformidad |
 | CP-032 | RNF-CAL-001 100 % de RF | Parcial | RF-001, 005, 011 y 015 incompletos |
-| CP-033 | RNF-CAL-002 AUC ≥ 0,92, Brier ≤ 0,10 | **No cumple** | Sobre el límite PUGS 2024: AUC-ROC **0,772**, Brier **0,200** (referencia sin información: 0,25); sobre el área censal fue 0,652 y 0,256, [no comparable](limite-urbano.md#la-subida-no-demuestra-un-modelo-mejor). El sistema lo marca como no aceptado y no permite publicarlo |
+| CP-033 | RNF-CAL-002 AUC ≥ 0,92, Brier ≤ 0,10 | **No cumple** | Sobre el límite PUGS 2024: AUC-ROC **0,772**, Brier **0,200** (referencia sin información: 0,25); sobre el área censal fue 0,652 y 0,256, [no comparable](limite-urbano.md#la-subida-no-demuestra-un-modelo-mejor). El sistema lo marca como no aceptado y, si se publica, lo muestra como preliminar (cambio de regla del 2026-12-09, decisión del equipo; antes no permitía publicarlo) |
 | CP-034 | RNF-CAL-003 Sin fuga | Cumple | U, P |
 | CP-035 | RNF-CAL-004 Disponibilidad ≥ 99,5 % | Pendiente | No medida; el plan gratuito no la garantiza |
 | CP-036 | RNF-CAL-005 JWT y RBAC | Cumple | U, S, E, P |

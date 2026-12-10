@@ -15,7 +15,7 @@ Plataforma web y móvil para generar y publicar mapas de **susceptibilidad a inu
 - ERS (48 requisitos): `%USERPROFILE%\Downloads\GeoFlood_ERS_ISO_IEC_IEEE_29148_2018.pdf`. No está en el repositorio.
 - Fuera de alcance: monitoreo en tiempo real, alertas oficiales automáticas, otros fenómenos, daños o pérdidas, simulación hidráulica y cobertura fuera de Esmeraldas.
 
-**Estado:** los cinco módulos y lo transversal están en producción. **El modelo no está aceptado** (AUC-ROC 0,652; Brier 0,256; meta ≥ 0,92 y ≤ 0,10) y por eso no hay ningún mapa publicado. Requisitos: 32 cumplen, 13 parciales, 1 no cumple, 2 pendientes ([trazabilidad.md](trazabilidad.md)). Lo que falta: [hoja-de-ruta.md](hoja-de-ruta.md).
+**Estado:** los cinco módulos y lo transversal están en producción. **El modelo no está aceptado** (AUC-ROC 0,772; Brier 0,200; meta ≥ 0,92 y ≤ 0,10). Desde el 2026-12-09, por decisión del equipo, está publicado como preliminar (modelo 4) junto con cauces, red vial e inundaciones de la SGR. Requisitos: 32 cumplen, 13 parciales, 1 no cumple, 2 pendientes ([trazabilidad.md](trazabilidad.md)). Lo que falta: [hoja-de-ruta.md](hoja-de-ruta.md).
 
 ## 2. Reglas de trabajo
 
