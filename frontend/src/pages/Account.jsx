@@ -9,7 +9,7 @@ import { useAuth } from '../state/AuthContext'
 
 function Entry({ to, icon: Icon, title, children }) {
   return <li><Link to={to} className="panel flex items-center gap-3 p-4 transition-colors hover:border-plano/60">
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-plano-50 text-plano"><Icon size={22} aria-hidden="true" /></span>
+    <span className="grid h-11 w-11 shrink-0 place-items-center bg-wash text-ink"><Icon size={22} aria-hidden="true" /></span>
     <span className="min-w-0 flex-1"><span className="block font-bold">{title}</span><span className="text-sm text-muted">{children}</span></span>
     <ChevronRight className="shrink-0 text-plano" aria-hidden="true" />
   </Link></li>

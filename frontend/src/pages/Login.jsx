@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
-import { Brand } from '../components/Shell'
+import { SiteHeader } from '../components/Shell'
 import { Field, Notice } from '../components/ui'
 import { useAuth } from '../state/AuthContext'
 
@@ -23,7 +23,7 @@ export default function Login() {
   }
 
   return <div className="min-h-[100dvh]">
-    <header className="plano-grid pt-safe text-white"><div className="mx-auto flex h-16 max-w-md items-center px-4"><Link to="/"><Brand /></Link></div></header>
+    <SiteHeader />
     <main className="rise mx-auto max-w-md px-4 pb-10 pt-8">
       <h1 className="text-[28px] font-extrabold">Acceso técnico</h1>
       <p className="mt-1 text-muted">Para el personal técnico y administrativo. El visor público no necesita cuenta.</p>

@@ -20,6 +20,8 @@ const ModelReport = lazy(() => import('./pages/ModelReport'))
 const Account = lazy(() => import('./pages/Account'))
 const Accounts = lazy(() => import('./pages/Accounts'))
 const Audit = lazy(() => import('./pages/Audit'))
+const Maps = lazy(() => import('./pages/Maps'))
+const Publication = lazy(() => import('./pages/Publication'))
 
 const Loading = () => <div className="mx-auto max-w-3xl p-6"><ListSkeleton /></div>
 
@@ -53,6 +55,8 @@ export default function App() {
       <Route path="/tecnico/modelos" element={<Technical><Models /></Technical>} />
       <Route path="/tecnico/modelos/:id" element={<Technical><ModelDetail /></Technical>} />
       <Route path="/tecnico/modelos/:id/reporte" element={<Technical><ModelReport /></Technical>} />
+      <Route path="/tecnico/mapas" element={<Technical><Maps /></Technical>} />
+      <Route path="/tecnico/publicacion" element={<Technical><Publication /></Technical>} />
       <Route path="/tecnico/cuenta" element={<Technical><Account /></Technical>} />
       <Route path="/tecnico/cuentas" element={<Technical><Accounts /></Technical>} />
       <Route path="/tecnico/bitacora" element={<Technical><Audit /></Technical>} />

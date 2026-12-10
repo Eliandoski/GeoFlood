@@ -97,3 +97,23 @@ test('filtrar antes de que llegue la imagen del mapa no falla', async () => {
   assert.equal(visibleImage('blob:b', '1', { url: 'blob:a', result: 'data:a' }), 'blob:b')
   assert.equal(visibleImage('blob:a', '', { url: 'blob:a', result: 'data:a' }), 'blob:a')
 })
+
+test('el nivel de un punto sale del píxel que lo contiene', async () => {
+  const { pixelAt, classOfPixel } = await import('../src/lib/pointClass.js')
+  const bounds = [-80, 0, -79, 1]
+  assert.deepEqual(pixelAt({ longitude: -80, latitude: 1 }, bounds, 100, 50), [0, 0])
+  assert.deepEqual(pixelAt({ longitude: -79.5, latitude: 0.5 }, bounds, 100, 50), [50, 25])
+  for (const out of [{ longitude: -81, latitude: 0.5 }, { longitude: -79, latitude: 0.5 }, { longitude: -79.5, latitude: 0 }]) assert.equal(pixelAt(out, bounds, 100, 50), null)
+  const colors = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96']
+  assert.equal(classOfPixel([0x84, 0xb9, 0xf3, 255], colors), 1)
+  assert.equal(classOfPixel([0x0f, 0x4a, 0x96, 255], colors), 5)
+  assert.equal(classOfPixel([0x0f, 0x4a, 0x96, 0], colors), null)
+  assert.equal(classOfPixel([1, 2, 3, 255], colors), null)
+})
+
+test('cada pantalla del panel pertenece a uno de los seis módulos', async () => {
+  const { MODULES, moduleOf } = await import('../src/lib/modules.js')
+  assert.deepEqual(MODULES.map((m) => m.number), [1, 2, 3, 4, 5, 6])
+  const expected = { '/tecnico': 1, '/tecnico/importar': 1, '/tecnico/capas/x': 1, '/tecnico/variables/x': 2, '/tecnico/modelos/x/reporte': 3, '/tecnico/mapas': 4, '/tecnico/publicacion': 5, '/tecnico/cuenta': 6, '/tecnico/cuentas': 6, '/tecnico/bitacora': 6 }
+  for (const [path, number] of Object.entries(expected)) assert.equal(moduleOf(path), number, path)
+})

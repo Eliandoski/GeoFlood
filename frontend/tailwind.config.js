@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Sistema visual reutilizado de Alertas Esmeraldas («copia heliográfica»).
+// Sistema visual de servicio público: blanco, tinta, verde esmeralda para actuar y amarillo para advertir.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   // En pantallas táctiles :hover queda «pegado» tras tocar; solo se aplica con puntero que hace hover.
@@ -7,24 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        plano: { DEFAULT: '#0B5D52', 700: '#08483F', 900: '#053029', 50: '#E9F4F1', 100: '#CFE6E1' },
-        ink: '#13302B',
-        muted: '#4A615C',
-        paper: '#FBFBF8',
-        line: '#BFD6D0',
-        rose: { DEFAULT: '#F4C7D4', ink: '#7A1F3D' },
-        leaf: { DEFAULT: '#CDE7B0', ink: '#2F5A12' },
-        sand: { DEFAULT: '#F8E7A1', ink: '#6B4E00' },
-        sky: { DEFAULT: '#BFDDF2', ink: '#14476E' },
-        mark: { DEFAULT: '#D93A2B', 50: '#FDECEA', ink: '#9E1F14' }
+        plano: { DEFAULT: '#00644B', 700: '#004C39', 900: '#00291F', 50: '#EAF3EF', 100: '#D3E7DF' },
+        ink: '#101716',
+        muted: '#47524F',
+        paper: '#FFFFFF',
+        wash: '#F1F3F2',
+        line: '#C3CBC8',
+        rule: '#101716',
+        warn: '#FFD84D',
+        rose: { DEFAULT: '#F8D3DC', ink: '#7A1238' },
+        leaf: { DEFAULT: '#D6EBC2', ink: '#1F4A0A' },
+        sand: { DEFAULT: '#FFEFAE', ink: '#4F3A00' },
+        sky: { DEFAULT: '#CFE4F7', ink: '#0B3A61' },
+        mark: { DEFAULT: '#C7321F', 50: '#FCEDEA', ink: '#8E1B0E' }
       },
       fontFamily: {
         sans: ['"Atkinson Hyperlegible Next"', 'system-ui', 'sans-serif'],
         mono: ['"Atkinson Hyperlegible Mono"', 'ui-monospace', '"Cascadia Mono"', '"Roboto Mono"', 'Menlo', 'monospace']
-      },
-      boxShadow: {
-        lift: '0 1px 2px rgba(19,48,43,.06), 0 4px 12px rgba(19,48,43,.06)',
-        float: '0 -1px 0 rgba(11,93,82,.12), 0 -6px 18px rgba(19,48,43,.08)'
       }
     }
   },

@@ -46,6 +46,13 @@ function Fit({ layers }) {
   return null
 }
 
+// Acerca el mapa a un punto concreto (la ubicación de la persona).
+function Follow({ point }) {
+  const map = useMap()
+  useEffect(() => { if (point) map.setView([point.latitude, point.longitude], Math.max(map.getZoom(), 16), { animate: false }) }, [point?.latitude, point?.longitude, map]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function popup(feature, layer, title) {
   const box = document.createElement('div')
   const heading = document.createElement('strong')
@@ -73,10 +80,10 @@ const DENSE = 1500
  * onPick: si se indica, un toque en el mapa entrega ese punto y las geometrías no abren ventanas.
  * point: punto consultado que se marca en el mapa.
  */
-export default function LayerMap({ layers = [], className = 'map', label = 'Mapa de capas', onPick, point }) {
+export default function LayerMap({ layers = [], className = 'map', label = 'Mapa de capas', onPick, point, follow }) {
   const canvas = useMemo(() => L.canvas({ padding: 0.5 }), [])
   return <div role="region" aria-label={label}>
-    <MapContainer center={MAP_CENTER} zoom={13} className={className} scrollWheelZoom={false} dragging={!coarse}>
+    <MapContainer center={MAP_CENTER} zoom={13} className={className} scrollWheelZoom={false} dragging={!coarse} zoomSnap={0.25}>
       <TouchPan />
       <BaseLayers />
       {layers.map((l) => {
@@ -90,6 +97,7 @@ export default function LayerMap({ layers = [], className = 'map', label = 'Mapa
       {onPick && <Pick onPick={onPick} />}
       {point && <CircleMarker center={[point.latitude, point.longitude]} radius={8} interactive={false} pathOptions={{ color: '#13302B', weight: 3, fillColor: '#ffffff', fillOpacity: 1 }} />}
       <Fit layers={layers} />
+      <Follow point={follow} />
     </MapContainer>
   </div>
 }

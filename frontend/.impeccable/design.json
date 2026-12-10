@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: GeoFlood-AI",
+  "extensions": {
+    "breakpoints": [{ "name": "lg", "value": "1024px" }]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de la pantalla.",
+      "html": "<button class=\"ds-btn-primary\">Usar mi ubicación</button>",
+      "css": ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #00644B; color: #fff; font-weight: 700; } .ds-btn-primary:hover { background: #004C39; } .ds-btn-primary:focus-visible { outline: 3px solid #101716; box-shadow: 0 0 0 6px #FFD84D; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Servicio público",
+    "overview": "Quien llega quiere saber algo de su calle, casi siempre desde el teléfono. El mapa va primero, las palabras son llanas y las advertencias se ven sin buscarlas. Nada decora: cada color y cada borde dicen algo.",
+    "keyCharacteristics": ["Mapa como protagonista; leyenda y lectura del punto junto a él.", "Superficies planas, esquinas casi rectas, bordes de tinta.", "La condición «preliminar» siempre visible mientras el modelo no se acepte."],
+    "rules": [{ "name": "La regla del color con significado", "body": "El verde se toca, el amarillo advierte, el azul es dato.", "section": "colors" }],
+    "dos": ["Do escribir para vecinos primero y poner el término técnico después.", "Do acompañar cada color de clase con su nombre y número."],
+    "donts": ["Don't mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.", "Don't presentar la susceptibilidad como alerta o pronóstico.", "Don't usar sombras, degradados ni franjas de color en un solo lado."]
+  }
+}
