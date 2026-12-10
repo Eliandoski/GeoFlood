@@ -1,0 +1,28 @@
+﻿id_registro,fecha,sector,clasificacion,latitud,longitud,en_celda_utilizable,fila,columna,x_utm,y_utm,particion,celda_deja_de_ser_positiva
+13065,2014-02-16,Séptima Y Calderón,PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+13100,2014-02-18,"Barrio 3 De Octubre (Tripa De Pollo), Barrio Caliente (Calles Calderón, Séptima Y Olmedo, Salinas), Barrio Bella Vista Norte, Calles Pichincha Y Malecón, Barrio 15 De Marzo, Vuelta Larga, ",PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+13246,2014-03-03,Islas Luis Vargas Torres Y Roberto Luis Cervantes,PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+19682,2016-01-26,ISLA LUIS VARGAS TORRES,PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+242,2010-03-01,"Isla Prado, Isla Luis Vargas Torres (Parroquia 5 de Agosto).",PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+2886,2012-02-01,"Boca de Lobo, callejón # 3",PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+2947,2012-02-09,San Martín de Porras,PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+2948,2012-02-09,Barrio la Guacharaca,PUNTO_DE_RELLENO,0.94021,-79.667297,sí,507,514,648293.75,103943.75,0,sí
+13685,2014-04-12,Abdón Calderón Y Séptima ,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+236,2010-02-28,Esmeraldas,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+245,2010-03-03,"Camarones, Pegue, Sector 30 de Octubre",PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+257,2010-03-05,Barrio Luz de América,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+258,2010-03-05,Barrio Brizas,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+267,2010-03-07,"Isla Prado, en la Isla Vargas Torres, el barrio La Propicia I, La Propicia II y El Arenal",PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+301,2010-04-07,Sector Isla La Burrera,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+339,2010-05-04,Barrio 13 de abril,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+340,2010-05-04,Panecillo Alto,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+341,2010-05-04,20 de noviembre,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+342,2010-05-04,Eloy Alfaro / Maldonado,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+1288,2011-01-20,Parroquia: 5 De Agosto Sector: Codesa (Rivera Del Río Esmeraldas),PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+1289,2011-01-28,Cantón: Río Verde Parroquia: Palestina,PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+2747,2012-01-17,"Nuevos Horizontes, barrio 3 de Octubre",PUNTO_DE_RELLENO,0.957259,-79.692781,no,,,,,,
+16555,2015-03-20,Isla Luis Vargas Torres,DUDOSA_MEDIA,0.965791,-79.672741,sí,280,465,647681.25,106781.25,3,sí
+61104,2023-07-13,recinto Tolita Pamapa de Oro.,DUDOSA_MEDIA,0.976202,-79.661427,sí,188,566,648943.75,107931.25,0,sí
+12674,2014-01-17,"Parada 12, Subida Al Panecillo",PUNTO_DE_ZONA,0.976535,-79.661203,sí,185,568,648968.75,107968.75,0,sí
+48257,2021-03-01,La Propicia #2,DUDOSA_ALTA,0.986009,-79.653822,sí,101,634,649793.75,109018.75,2,sí
+2741,2012-01-17,Calle Manuel Bastidas frente a la DPGR,PUNTO_DE_ZONA,0.986648,-79.655344,sí,96,620,649618.75,109081.25,2,sí

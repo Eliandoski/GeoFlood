@@ -8,7 +8,7 @@ Investigación del 28 de noviembre de 2026. El modelo principal obtiene **AUC-RO
 2. Añadir **más registros del mismo tipo** no mostró mejora en el rango disponible.
 3. No se encontró un **mapa oficial** ni una **fuente satelital** que cubra el área urbana.
 4. Se probó añadir la variable HAND y cambiar el terreno por FABDEM: **ninguno mejoró** el modelo (secciones 7 y 8).
-5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 13). **No garantiza llegar a 0,92.**
+5. El siguiente paso útil son **registros que describan zonas**, inundadas y no inundadas (sección 15). **No garantiza llegar a 0,92.**
 
 ## 1. ¿Es realista la meta?
 
@@ -340,9 +340,112 @@ Los modelos nuevos se entrenan con el perfil **regularizado** de la sección 11 
 
 Código: [`brier_poblacion.py`](../scripts/analisis/brier_poblacion.py) y `population_brier` en [`modeling.py`](../backend/app/geo/modeling.py).
 
-## 13. Qué hacer después
+## 13. Análisis declarado: las herramientas que menciona el artículo
 
-Van cinco intentos con los datos disponibles y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1 y tres algoritmos más regularizados (secciones 7 a 11). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
+### Declaración previa
+
+Escrita el 9 de diciembre de 2026, **antes de calcular las variables nuevas, de escribir el guion y de entrenar**. Es el **sexto intento** sobre los mismos registros. El artículo del equipo describe cinco algoritmos, búsqueda de hiperparámetros y variables que el sistema no usaba. Las cifras del artículo (AUC-ROC 0,946; 1 480 puntos; levantamientos con GNSS) **no proceden de los datos de este proyecto** y no son una referencia ni una meta de este análisis.
+
+| Elemento | Definición fijada |
+|---|---|
+| Hipótesis | Alguna combinación de algoritmo y variables del artículo supera en AUC-ROC al modelo 3 |
+| Algoritmos | Random Forest (modo `rf` de LightGBM), XGBoost, LightGBM, SVM con núcleo de base radial y red neuronal (MLP) de tres capas ocultas con abandono 0,2 y activación ReLU |
+| Implementación | SVM y MLP se escriben con NumPy y SciPy: la política de control de aplicaciones de este equipo bloquea scikit-learn y no se elude |
+| Hiperparámetros | Búsqueda anidada: dentro de cada entrenamiento, 12 combinaciones fijadas de antemano en el guion se comparan por AUC en las particiones interiores y gana la mejor. La partición evaluada no interviene. Sustituye a la optimización bayesiana del artículo |
+| Variables, conjunto A | Las 10 del modelo 3 |
+| Variables, conjunto B | Las 10 más orientación (seno y coseno), curvatura plana, curvatura de perfil, distancia a la costa (OpenStreetMap) y NDWI (la misma escena Sentinel-2). VIF 5 como siempre |
+| Precipitación | **No se incluye.** No hay estaciones disponibles y CHIRPS tiene celdas de unos 5 km: en una ciudad de unos 10 km solo indicaría la posición |
+| Protocolo | El del modelo 3: bloques de 1 km, 5 particiones, franja de 250 m, negativos a más de 200 m 1:1, 10 sorteos, semilla 42, mismas celdas válidas. SVM y MLP usan variables estandarizadas con la media y desviación del entrenamiento |
+| Referencia | LightGBM del modelo 3 sin búsqueda. El guion debe reproducir AUC 0,7723 y Brier 0,2003 antes de comparar |
+| Medida principal | Diferencia de AUC-ROC agrupado de cada combinación frente a la referencia, emparejada sorteo a sorteo |
+| Criterio de mejora | Diferencia media mayor de **0,03** y positiva en **al menos 8 de 10** sorteos |
+| Medidas secundarias | Brier, AUC-PR, F1 e índice Kappa (corte 0,5), como en el artículo |
+| Multiplicidad | Son **10 combinaciones**. Aunque una cumpla, sería un indicio y no una prueba: no sustituye al modelo ni cambia la meta |
+
+Se informará el resultado completo de las diez, cumpla alguna o ninguna.
+
+### Resultado
+
+Ejecutado una vez el 9 de diciembre de 2026, después de la declaración. La referencia reprodujo el modelo 3 (AUC 0,7723; Brier 0,2003). **Ninguna de las diez combinaciones cumple el criterio de mejora.**
+
+| Variables | Algoritmo | AUC-ROC | Brier | AUC-PR | F1 | Kappa | Diferencia de AUC | Sorteos con mejora |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Modelo 3 | LightGBM sin búsqueda | 0,772 | 0,200 | 0,746 | 0,693 | 0,391 | | |
+| A (10) | XGBoost | 0,777 | 0,192 | 0,749 | 0,715 | 0,432 | +0,005 | 8 de 10 |
+| A (10) | LightGBM | 0,776 | 0,194 | 0,746 | 0,699 | 0,405 | +0,004 | 5 de 10 |
+| A (10) | Random Forest | 0,771 | 0,195 | 0,733 | 0,711 | 0,412 | −0,002 | 5 de 10 |
+| A (10) | SVM-RBF | 0,714 | 0,215 | 0,686 | 0,671 | 0,344 | −0,058 | 2 de 10 |
+| A (10) | MLP | 0,705 | 0,244 | 0,672 | 0,662 | 0,319 | −0,068 | 0 de 10 |
+| B (con las del artículo) | LightGBM | 0,770 | 0,195 | 0,744 | 0,711 | 0,419 | −0,002 | 5 de 10 |
+| B | XGBoost | 0,763 | 0,198 | 0,732 | 0,706 | 0,414 | −0,009 | 3 de 10 |
+| B | Random Forest | 0,755 | 0,199 | 0,717 | 0,708 | 0,406 | −0,018 | 2 de 10 |
+| B | SVM-RBF | 0,694 | 0,223 | 0,663 | 0,630 | 0,287 | −0,078 | 0 de 10 |
+| B | MLP | 0,685 | 0,264 | 0,662 | 0,641 | 0,291 | −0,087 | 0 de 10 |
+
+**Lectura.**
+
+- Los tres algoritmos de árboles quedan juntos (0,77 a 0,78); SVM y la red neuronal son claramente peores con tan pocos ejemplos.
+- Añadir orientación, curvaturas, distancia a la costa y NDWI **no mejoró ningún algoritmo**: las cinco combinaciones B quedan por debajo de su par A. En B, el VIF excluyó NDVI y NDBI en todas las particiones, por su relación con NDWI.
+- La búsqueda de hiperparámetros apenas cambió el resultado.
+- Con estos datos, ninguna herramienta del artículo se acerca a las cifras que este reporta (AUC 0,946; Brier 0,084). El límite está en los datos, no en el algoritmo.
+
+**Diferencias con el artículo:** búsqueda de 12 combinaciones en lugar de optimización bayesiana; SVM y MLP propios (NumPy); Random Forest con LightGBM; sin precipitación; las particiones interiores de la búsqueda no aplican la franja de separación; no se hizo la prueba de Wilcoxon (se mantiene el criterio declarado).
+
+Código: [variables](../scripts/analisis/variables_articulo.py) y [comparación](../scripts/analisis/herramientas_articulo.py).
+
+## 14. Análisis declarado: entrenar con la provincia y evaluar en la ciudad
+
+Escrito el 9 de diciembre de 2026, **antes de descargar el relieve y las capas de la provincia y de entrenar nada**. Es el **séptimo intento**. El registro de la SGR que usa el sistema tiene 634 eventos de inundación en la provincia, frente a 123 en el rectángulo de la ciudad. La pregunta es si esos ejemplos de fuera ayudan a predecir **dentro de la ciudad**.
+
+**No se evalúa en la provincia.** A esa escala, separar valles de montañas es fácil y el AUC subiría sin que el mapa urbano mejore.
+
+| Elemento | Fijado |
+|---|---|
+| Prueba | La del modelo 3: mismas celdas positivas y negativas de la ciudad, particiones, franja, sorteos y semilla |
+| Variables (8) | Elevación, pendiente, TWI, SPI, distancia y densidad de cauces y de vías. Sin NDVI ni NDBI: no hay una imagen sin nubes de toda la provincia |
+| Terreno | Copernicus GLO-30, con el mismo cálculo hidrológico (30 m y 10 km de margen), por teselas |
+| Vías y cauces | OpenStreetMap de toda la zona; mismo radio de densidad |
+| Variables de la ciudad | Recalculadas igual que las de la provincia, en el centro de las mismas celdas |
+| Positivas de fuera | Registros de la provincia fuera del rectángulo de la ciudad, uno por celda de 12,5 m |
+| Negativas de fuera | Por cada positiva, un punto de una vía a entre 200 m y 2 km de ella y a más de 200 m de cualquier registro, distinto en cada sorteo |
+| Franja | Los puntos de fuera también respetan la franja de 250 m de la partición evaluada |
+| Algoritmo | LightGBM con los hiperparámetros del modelo 3 |
+
+**Ejecuciones.** R0: modelo 3 (10 variables). R1: solo ciudad, 8 variables nuevas. **R2: ciudad y provincia, 8 variables (la decisiva).** R3: solo provincia, probada en la ciudad (descriptiva).
+
+**Criterio.** Hay mejora si **R2 menos R0** da una diferencia media de AUC **mayor de 0,03** y positiva en **al menos 8 de 10** sorteos. R2 menos R1 mide el efecto de los datos por sí solo y se informa aparte. Pase lo que pase, no se cambia el modelo en producción sin decidirlo antes.
+
+### Corrección decidida después de ver el primer resultado
+
+La primera ejecución dio **R2 = 0,536** y **R3 = 0,474** (peor que al azar). La causa es un **defecto del diseño anterior**: las negativas de fuera se tomaron sobre las vías, así que su distancia a vías era casi cero (mediana 3 m, frente a 46 m en las positivas), al revés que en la ciudad (26 m en las negativas y 10 m en las positivas).
+
+**Cambio (único):** cada negativa de fuera es un punto al azar a entre 200 m y 2 km de su positiva, fuera del agua, **con una distancia a la vía más cercana parecida a la de esa positiva** (±25 %, mínimo ±10 m). Se llaman R2c y R3c. Criterio sin cambios: R2c menos R0. Al decidirse tras ver datos, una mejora aquí tendría que confirmarse con datos nuevos.
+
+### Resultado
+
+**Ninguna versión cumple el criterio: entrenar con la provincia empeora el modelo en la ciudad.** Se usaron 346 celdas positivas de fuera de la ciudad (327 en R2 y R3, que descartan las que no tienen una vía cercana).
+
+| Ejecución | AUC en la ciudad | Brier | Diferencia con R0 | Sorteos a favor |
+|---|---:|---:|---:|---:|
+| R0, modelo 3 (10 variables) | 0,772 | 0,200 | | |
+| R1, solo ciudad (8 variables, GLO-30) | 0,763 | 0,202 | −0,009 | 4 de 10 |
+| R2, ciudad y provincia (diseño declarado, defectuoso) | 0,536 | 0,327 | −0,236 | 0 de 10 |
+| R3, solo provincia (defectuoso) | 0,474 | 0,508 | −0,298 | 0 de 10 |
+| **R2c, ciudad y provincia, negativas corregidas** | **0,691** | 0,225 | **−0,082** | 0 de 10 |
+| R3c, solo provincia, negativas corregidas | 0,595 | 0,257 | | |
+
+**Lectura.**
+
+- El cambio de relieve y la falta de NDVI y NDBI casi no pesan (R1 frente a R0): la caída viene de los datos de fuera.
+- Con las negativas corregidas, un modelo que solo vio la provincia llega a 0,60 en la ciudad. Los patrones de fuera sirven poco dentro; la explicación probable es que son inundaciones de otro tipo (ríos en zona rural), aunque no se ha comprobado.
+- Al juntar los datos, los de fuera superan en número a los de la ciudad (unos cinco a uno) y arrastran el modelo.
+- No se probó dar menos peso a los datos de fuera: sería otro intento sobre las mismas celdas de prueba.
+
+Código: [prueba con la provincia](../scripts/analisis/provincia.py).
+
+## 15. Qué hacer después
+
+Van siete intentos y ninguno mejoró el modelo de forma creíble: dos de terreno (HAND y FABDEM), la prueba con los barrios de 2026, el radar Sentinel-1, otros algoritmos, las herramientas del artículo y los datos de toda la provincia (secciones 7 a 14). Seguir probando variantes sobre los mismos 77 registros no se recomienda: cada intento aumenta la probabilidad de aceptar una mejora debida al azar.
 
 **Fuentes en línea ya revisadas y descartadas** (7 de diciembre de 2026):
 

@@ -1,0 +1,72 @@
+﻿sentido,hectareas,barrio_mas_cercano,distancia_al_barrio_m,distancia_a_celda_retirada_m,x_utm,y_utm
+baja,95.8,Puerto Balao,2148,610,648914,107322
+baja,45.2,Ciudadela Estupiñán,237,2363,647503,101717
+baja,26.8,Puerto Balao,1934,65,647744,106797
+sube,26.0,Palmera Real,421,3744,646268,100795
+sube,25.9,Barrio Gatazo,330,7324,643073,98807
+baja,25.3,Lucha de los Pobres,115,4157,644805,101682
+baja,22.5,Isla Verde,2151,1658,649014,105796
+baja,22.0,Isla Verde,1659,1952,650067,104760
+baja,18.6,Las 50 Casas,1549,2868,645448,103591
+baja,17.7,Ciudadela Tecnipetrol,651,6745,643085,99660
+baja,14.1,Las 50 Casas,553,3612,645165,102137
+baja,13.4,Las Palmas,887,645,649126,108595
+baja,13.4,Isla Verde,1673,1862,649754,105098
+baja,11.9,Isla Verde,1756,2039,649422,105721
+baja,11.1,Barrio Codesa,1639,861,648989,104451
+sube,11.0,Barrio Codesa,638,773,647821,103333
+baja,11.0,31 de Mayo,854,4778,646183,99657
+baja,10.3,Palmera Real,935,4284,646569,100022
+baja,10.3,Barrio La Pumpula,97,5684,644444,99762
+baja,9.1,Las Acacias,464,3273,646900,100982
+baja,9.0,Barrio Codesa,2098,1110,648085,105034
+baja,9.0,Barrio Codesa,1003,10,648298,103953
+baja,8.7,Lucha de los Pobres,616,4578,644767,101025
+baja,8.5,Condor Mirador,109,4156,645624,100758
+baja,7.8,Ciudadela La Victoria,1060,1748,646856,102949
+baja,6.5,Las Palmas,862,811,648842,108770
+baja,6.1,Puerto Balao,1862,225,647865,106910
+sube,5.8,Las Acacias,842,3804,646710,100485
+baja,5.6,Las 50 Casas,1185,2116,646377,103046
+baja,5.5,Isla Verde,2006,1183,649311,106807
+baja,5.4,Las Palmas,597,759,648863,109144
+baja,5.0,Ciudadela La Nueva Concordia,837,2652,648213,101293
+sube,4.9,Tiwintza,228,3537,645986,101263
+baja,4.9,Lucha de los Pobres,1215,4157,644329,102695
+sube,4.8,Las Acacias,383,2859,646945,101423
+sube,4.7,Isla Verde,1744,1199,649738,107033
+baja,4.6,Barrio Codesa,667,458,648565,103575
+baja,4.4,Las 50 Casas,1271,3598,644828,102976
+baja,4.1,Isla Verde,2606,1148,648548,106028
+baja,4.1,Tabule,1618,1829,650120,104041
+sube,3.6,Isla Verde,2137,1297,649112,106645
+baja,3.6,Las 50 Casas,1057,3041,645382,103068
+baja,3.5,Las 50 Casas,813,2761,645748,102876
+baja,3.4,Barrio Codesa,954,587,647755,103711
+baja,3.4,31 de Mayo,471,4419,646023,100153
+sube,3.3,Isla Verde,1827,1804,649466,105315
+baja,3.3,Ciudadela La Nueva Concordia,812,2373,649081,101705
+baja,3.2,Ciudadela La Nueva Concordia,621,2450,648491,101502
+sube,3.1,Barrio La Cananga,202,6107,643759,99854
+baja,3.1,Barrio Codesa,1217,911,647406,103741
+baja,3.1,Barrio Codesa,946,1102,649202,103319
+baja,3.0,Barrio Codesa,1943,1215,647248,104563
+baja,2.9,Isla Verde,435,3347,651395,105652
+baja,2.8,Barrio Codesa,2432,1601,647178,105091
+baja,2.7,Punta Coquitos,729,628,650152,109534
+baja,2.7,Tabule,892,2877,651050,104766
+sube,2.6,Ciudadela Tecnipetrol,319,6520,643416,99617
+baja,2.6,Lucha de los Pobres,900,4650,644078,101980
+baja,2.6,Valle Hermoso,150,4523,645249,100599
+sube,2.5,Las Palmas,305,138,649515,109171
+baja,2.5,Barrio La Pumpula,621,5347,645079,99671
+baja,2.4,La Tolita 1,719,2294,646447,102582
+baja,2.3,Barrio Codesa,2227,1360,649095,105042
+baja,2.2,Isla Verde,2469,1149,648696,106243
+baja,2.2,Barrio Codesa,1385,1198,647134,103646
+baja,2.2,Lucha de los Pobres,1389,4837,643724,102357
+baja,2.1,Las Palmas,976,554,650321,109189
+baja,2.1,Valle Hermoso,643,5096,644846,100191
+sube,2.0,Barrio Codesa,159,1121,648438,102832
+baja,2.0,Puerto Balao,896,1071,648131,108636
+baja,2.0,Puerto Balao,1791,631,648194,107149
