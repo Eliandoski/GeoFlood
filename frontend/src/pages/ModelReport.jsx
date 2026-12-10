@@ -59,7 +59,7 @@ export default function ModelReport() {
     </header>
     <p className="rounded-lg border-2 border-mark p-3 font-semibold">{s.target.met
       ? 'Modelo aceptado: cumple la meta de AUC-ROC y Brier.'
-      : `MODELO NO ACEPTADO: AUC-ROC ${number(s.auc.mean)} y Brier ${number(s.brier.mean)} no cumplen la meta (AUC ≥ ${fmtNumber(s.target.min_auc, 2)}, Brier ≤ ${fmtNumber(s.target.max_brier, 2)}). Solo para revisión técnica.`}</p>
+      : `MODELO NO ACEPTADO: AUC-ROC ${number(s.auc.mean)} y Brier ${number(s.brier.mean)} no cumplen la meta (AUC ≥ ${fmtNumber(s.target.min_auc, 2)}, Brier ≤ ${fmtNumber(s.target.max_brier, 2)}). Resultado preliminar: no usar para decidir.`}</p>
     <p>La susceptibilidad indica qué zonas se parecen más a los lugares con registros. No indica cuándo ocurrirá una inundación, no es una alerta oficial y no considera precipitación.</p>
 
     <section>

@@ -70,7 +70,7 @@ class ModelFiles:
             "auc_roc": model["summary"].get("auc", {}).get("mean"),
             "brier": model["summary"].get("brier", {}).get("mean"),
             "aviso": "Susceptibilidad relativa a inundaciones; no indica cuándo ocurrirá un evento ni es una alerta."
-            + ("" if accepted else " MODELO NO ACEPTADO: solo para revisión técnica."),
+            + ("" if accepted else " MODELO NO ACEPTADO: resultado preliminar, no usar para decidir."),
         }
         prepared = self.prepared_polygons(model_id)
         if prepared is not None:

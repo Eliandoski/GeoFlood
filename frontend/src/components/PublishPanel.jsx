@@ -7,7 +7,6 @@ import { useAuth } from '../state/AuthContext'
 
 export function publicationBlock(model) {
   if (model.is_test_material) return 'El material de prueba no se publica.'
-  if (!model.summary?.target?.met) return 'No se puede publicar: el modelo no está aceptado (no cumple la meta de AUC-ROC y Brier de la ERS).'
   return ''
 }
 
@@ -21,7 +20,8 @@ export default function PublishPanel({ model, onChange }) {
   const change = async () => {
     const question = published
       ? '¿Retirar este mapa del visor público?'
-      : '¿Publicar este mapa? Cualquier persona podrá verlo sin cuenta. Sustituye al publicado antes.'
+      : (model.summary?.target?.met ? '' : 'Este modelo NO está aceptado: se mostrará como mapa preliminar, no validado. ')
+        + '¿Publicar este mapa? Cualquier persona podrá verlo sin cuenta. Sustituye al publicado antes.'
     if (!window.confirm(question)) return
     setBusy(true); setFailure('')
     try { await setModelPublished(model.id, !published); await onChange() } catch (e) { setFailure(e.message) }

@@ -104,7 +104,7 @@ export default function ModelDetail() {
     </p>
     {isRunning(model) && <Notice kind="info">El servidor está entrenando y evaluando. Esta pantalla se actualiza sola.</Notice>}
     {model.status === 'failed' && <Notice kind="error" title="El entrenamiento no se completó">{model.error_message}</Notice>}
-    {done && !summary.target?.met && <Notice kind="error" title="Modelo no aceptado">No alcanza AUC-ROC ≥ {fmtNumber(summary.target?.min_auc, 2)} y Brier ≤ {fmtNumber(summary.target?.max_brier, 2)} en bloques independientes. El mapa solo sirve para revisión técnica: no debe publicarse ni usarse para decidir.</Notice>}
+    {done && !summary.target?.met && <Notice kind="error" title="Modelo no aceptado">No alcanza AUC-ROC ≥ {fmtNumber(summary.target?.min_auc, 2)} y Brier ≤ {fmtNumber(summary.target?.max_brier, 2)} en bloques independientes. Si se publica, el visor lo muestra como preliminar: no debe usarse para decidir.</Notice>}
     {stale && <Notice kind="warn" title="Entrenado sobre una cuadrícula anterior">Hay un perímetro de referencia distinto.</Notice>}
     {model.warnings.filter((w) => w.code !== 'target_not_met').length > 0 && <Notice kind="warn" title="Observaciones"><ul className="list-disc pl-5">{model.warnings.filter((w) => w.code !== 'target_not_met').map((w, i) => <li key={i}>{w.message}</li>)}</ul></Notice>}
     {failure && <Notice kind="error">{failure}</Notice>}

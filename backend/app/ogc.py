@@ -55,6 +55,9 @@ def published(state) -> dict:
     mapped = state.gateway.rpc("published_map")
     if mapped:
         layers[MAP_LAYER] = {"kind": "map", "title": MAP_TITLE, "map": mapped, "geometry": "Surface"}
+        if mapped.get("accepted") is False:
+            layers[MAP_LAYER]["title"] = f"PRELIMINAR (modelo no aceptado) · {MAP_TITLE}"
+            layers[MAP_LAYER]["abstract"] = "Modelo no aceptado: resultado preliminar, no usar para decidir."
     for row in state.gateway.rpc("published_layers") or []:
         name = "capa_" + row["version_id"].replace("-", "")
         layers[name] = {

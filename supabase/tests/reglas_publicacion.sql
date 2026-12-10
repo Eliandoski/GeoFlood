@@ -55,17 +55,6 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.publish_model(admin, v_bad);
-    raise exception 'FALLO: se publicó un modelo no aceptado';
-  exception when raise_exception then
-    if sqlerrm like 'FALLO%' then raise; end if;
-  end;
-  begin
-    update public.models set published_at = now() where id = v_bad;
-    raise exception 'FALLO: la base permitió marcar como publicado un modelo no aceptado';
-  exception when check_violation then null;
-  end;
-  begin
     perform public.publish_model(admin, v_good);
     raise exception 'FALLO: se publicó sin condiciones de uso de una fuente';
   exception when raise_exception then
@@ -91,7 +80,7 @@ begin
   end if;
   if not private.is_published_preview('models/' || v_good || '/c.png')
      or private.is_published_preview('models/' || v_good || '/c.tif')
-     or private.is_published_preview('models/' || v_bad || '/c.png') then
+     or private.is_published_preview('models/' || v_other || '/c.png') then
     raise exception 'FALLO: solo la imagen del mapa publicado es pública';
   end if;
   perform public.publish_model(admin, v_other);
@@ -99,10 +88,19 @@ begin
      or public.published_map() ->> 'model_id' <> v_other::text then
     raise exception 'FALLO: debe haber un solo modelo publicado';
   end if;
+  if not (public.published_map() ->> 'accepted')::boolean then
+    raise exception 'FALLO: un modelo aceptado debe figurar como aceptado';
+  end if;
+  -- Un modelo que no cumple la meta se puede publicar, pero queda marcado como no aceptado.
+  perform public.publish_model(admin, v_bad);
+  if public.published_map() ->> 'model_id' <> v_bad::text or (public.published_map() ->> 'accepted')::boolean then
+    raise exception 'FALLO: el modelo no aceptado debe publicarse marcado como preliminar';
+  end if;
+  perform public.publish_model(admin, v_other);
   perform public.unpublish_model(admin, v_other);
   if public.published_map() is not null
      or (select count(*) from public.audit_log where action in ('model.published', 'model.unpublished')
-         and entity_id in (v_good::text, v_other::text)) <> 3 then
+         and entity_id in (v_good::text, v_other::text)) <> 4 then
     raise exception 'FALLO: retirar o auditar la publicación';
   end if;
 
@@ -125,5 +123,5 @@ begin
   reset role;
 end $$;
 
-select 'OK: publicación solo de modelos aceptados, consulta pública y permisos' as resultado;
+select 'OK: publicación con marca de aceptado o preliminar, consulta pública y permisos' as resultado;
 rollback;

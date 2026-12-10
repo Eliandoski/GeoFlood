@@ -58,6 +58,8 @@ export default function PublicViewer() {
       <h1 className="text-[28px] font-extrabold sm:text-[34px]">{map ? 'Susceptibilidad a inundaciones en Esmeraldas' : 'Capas geográficas de Esmeraldas'}</h1>
       <p className="mt-1 max-w-2xl text-muted">{map ? <>Modelo {map.number} · generado el <span className="num">{fmtDate(map.generated_at)}</span></> : 'Información publicada para estudiar la susceptibilidad a inundaciones en la zona urbana.'}</p>
 
+      {map && map.accepted !== true && <div className="mt-4"><Notice kind="error" title="Mapa preliminar: no está validado">Este modelo no alcanzó la calidad exigida (AUC-ROC <span className="num">{fmtNumber(map.auc, 3)}</span> y Brier <span className="num">{fmtNumber(map.brier, 3)}</span>; se pide al menos 0,92 y como máximo 0,10). Sirve para probar el sistema: no decidas con él si una zona es segura.</Notice></div>}
+
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
           <LayerMap layers={visible} className="map lg:!h-[620px]" label="Mapa público de capas publicadas" />
@@ -97,7 +99,7 @@ export default function PublicViewer() {
               </details>
             </li>)}
           </ul>
-          <Notice kind="info" title="Cómo leer este visor">{map ? 'El mapa indica la propensión relativa de cada zona a inundarse, no cuándo ocurrirá un evento. Que una zona tenga una clase baja no garantiza que no se inunde.' : 'Todavía no hay un mapa de susceptibilidad publicado: solo se publica un modelo que cumpla la calidad exigida.'} Este visor no emite alertas: ante una emergencia llama al ECU 911.</Notice>
+          <Notice kind="info" title="Cómo leer este visor">{map ? 'El mapa indica la propensión relativa de cada zona a inundarse, no cuándo ocurrirá un evento. Que una zona tenga una clase baja no garantiza que no se inunde.' : 'Todavía no hay un mapa de susceptibilidad publicado.'} Este visor no emite alertas: ante una emergencia llama al ECU 911.</Notice>
           {API_URL && <details className="card min-w-0 text-sm">
             <summary className="cursor-pointer font-bold">Usar en un programa SIG (WMS y WFS)</summary>
             <p className="mt-2">Añade estas direcciones en QGIS u otro programa. Solo incluyen lo publicado.</p>
