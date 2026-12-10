@@ -1,0 +1,9 @@
+carta.jpg, carta-ancha.jpg
+                 Generadas por scripts/verify/portada.mjs con el mapa publicado del proyecto y datos de OpenStreetMap
+                 (calles, agua y costa) © colaboradores de OpenStreetMap, ODbL. Rehacerlas si cambia el mapa publicado.
+ciudad-noche.jpg «Esmeraldas City.JPG», KelvinLemos, CC BY-SA 4.0. https://commons.wikimedia.org/wiki/File:Esmeraldas_City.JPG
+malecon.jpg      «Malecon Playa Las Palmas Esmeraldas.jpg», Afrox, CC BY-SA 4.0.
+                 https://commons.wikimedia.org/wiki/File:Malecon_Playa_Las_Palmas_Esmeraldas.jpg
+carta-1879.jpg   «Carta Geográfica de la Provincia de Esmeraldas 01», Theodor Wolf, hacia 1879, CC0.
+                 https://commons.wikimedia.org/wiki/File:Carta_Geogr%C3%A1fica_de_la_Provincia_de_Esmeraldas_01.jpg
+Las tres últimas se usan reducidas a 1280 px de ancho, sin otros cambios.

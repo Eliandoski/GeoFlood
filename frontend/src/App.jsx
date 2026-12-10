@@ -4,10 +4,11 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Shell from './components/Shell'
 import { Empty, ListSkeleton, Notice } from './components/ui'
 import { isConfigured } from './lib/env'
-import PublicViewer from './pages/PublicViewer'
+import Landing from './pages/Landing'
 import { useAuth } from './state/AuthContext'
 
 // El panel técnico se descarga solo cuando se usa.
+const PublicViewer = lazy(() => import('./pages/PublicViewer'))
 const Login = lazy(() => import('./pages/Login'))
 const Layers = lazy(() => import('./pages/Layers'))
 const NewImport = lazy(() => import('./pages/NewImport'))
@@ -37,15 +38,20 @@ function Technical({ children }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    const target = hash && document.getElementById(hash.slice(1))
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
 
   if (!isConfigured) return <main className="mx-auto max-w-lg p-6"><Notice kind="error" title="Falta la configuración">Define <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> y vuelve a compilar.</Notice></main>
 
   // La clave por ruta permite salir de una pantalla que falló.
   return <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}>
     <Routes>
-      <Route path="/" element={<PublicViewer />} />
+      <Route path="/" element={<Landing />} />
+      <Route path="/mapa" element={<PublicViewer />} />
       <Route path="/acceso" element={<Login />} />
       <Route path="/tecnico" element={<Technical><Layers /></Technical>} />
       <Route path="/tecnico/importar" element={<Technical><NewImport /></Technical>} />
@@ -60,7 +66,7 @@ export default function App() {
       <Route path="/tecnico/cuenta" element={<Technical><Account /></Technical>} />
       <Route path="/tecnico/cuentas" element={<Technical><Accounts /></Technical>} />
       <Route path="/tecnico/bitacora" element={<Technical><Audit /></Technical>} />
-      <Route path="*" element={<main className="mx-auto max-w-lg p-6"><Empty title="Esta página no existe" action={<Link to="/" className="btn-primary">Ir al visor</Link>} /></main>} />
+      <Route path="*" element={<main className="mx-auto max-w-lg p-6"><Empty title="Esta página no existe" action={<Link to="/mapa" className="btn-primary">Ir al mapa</Link>} /></main>} />
     </Routes>
   </Suspense></ErrorBoundary>
 }

@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Sistema visual de servicio público: blanco, tinta, verde esmeralda para actuar y amarillo para advertir.
+// Sistema visual «carta del río»: tinta marina, azul de carta, magenta para actuar, tierra amarilla y agua turquesa.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   // En pantallas táctiles :hover queda «pegado» tras tocar; solo se aplica con puntero que hace hover.
@@ -7,14 +7,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        plano: { DEFAULT: '#00644B', 700: '#004C39', 900: '#00291F', 50: '#EAF3EF', 100: '#D3E7DF' },
-        ink: '#101716',
-        muted: '#47524F',
+        plano: { DEFAULT: '#0B4F8A', 700: '#083D6B', 900: '#062B4C', 50: '#E8F1F8', 100: '#D3E4F1' },
+        senal: { DEFAULT: '#B8146C', 700: '#960F57', 900: '#6F0A40' },
+        tierra: '#F4C85A',
+        agua: '#8FD8D2',
+        ink: '#0E1B2C',
+        muted: '#3F4D63',
         paper: '#FFFFFF',
-        wash: '#F1F3F2',
-        line: '#C3CBC8',
-        rule: '#101716',
-        warn: '#FFD84D',
+        wash: '#E9F4F4',
+        line: '#B7CBD6',
+        rule: '#0E1B2C',
+        warn: '#F4C85A',
         rose: { DEFAULT: '#F8D3DC', ink: '#7A1238' },
         leaf: { DEFAULT: '#D6EBC2', ink: '#1F4A0A' },
         sand: { DEFAULT: '#FFEFAE', ink: '#4F3A00' },

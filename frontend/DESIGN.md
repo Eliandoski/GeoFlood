@@ -1,23 +1,29 @@
 ---
 name: GeoFlood-AI
-description: Consulta pública de susceptibilidad a inundaciones en Esmeraldas, con aspecto de servicio público.
+description: La ciudad de Esmeraldas como una carta náutica donde cada vecino encuentra su barrio.
 colors:
-  plano: "#00644B"
-  plano-700: "#004C39"
-  ink: "#101716"
-  muted: "#47524F"
+  plano: "#0B4F8A"
+  senal: "#B8146C"
+  senal-700: "#960F57"
+  tierra: "#F4C85A"
+  agua: "#8FD8D2"
+  ink: "#0E1B2C"
+  muted: "#3F4D63"
   paper: "#FFFFFF"
-  wash: "#F1F3F2"
-  line: "#C3CBC8"
-  warn: "#FFD84D"
+  wash: "#E9F4F4"
+  line: "#B7CBD6"
   mark: "#C7321F"
 typography:
+  display:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "3.75rem"
+    fontWeight: 800
+    lineHeight: 1.02
   headline:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "2.25rem"
+    fontSize: "2.75rem"
     fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.015em"
+    lineHeight: 1.05
   body:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -27,14 +33,15 @@ typography:
 rounded:
   sm: "2px"
   DEFAULT: "4px"
+  full: "9999px"
 components:
   button-primary:
-    backgroundColor: "{colors.plano}"
+    backgroundColor: "{colors.senal}"
     textColor: "{colors.paper}"
     rounded: "{rounded.DEFAULT}"
     height: "48px"
   button-primary-hover:
-    backgroundColor: "{colors.plano-700}"
+    backgroundColor: "{colors.senal-700}"
   button-secondary:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -46,54 +53,54 @@ components:
 
 ## Overview
 
-**Creative North Star: "Servicio público"**
+**Creative North Star: "Carta del río"**
 
-Quien llega quiere saber algo de su calle, casi siempre desde el teléfono. El mapa va primero, las palabras son llanas y las advertencias se ven sin buscarlas. Nada decora: cada color y cada borde dicen algo.
+La ciudad se presenta como una carta: tierra amarilla, agua turquesa y la susceptibilidad en cinco azules, como profundidades. La imagen principal es el propio mapa con datos reales. Las palabras siguen siendo llanas y la advertencia de «preliminar» se ve sin buscarla.
 
-- Mapa como protagonista; leyenda y lectura del punto junto a él.
-- Superficies planas, esquinas casi rectas, bordes de tinta.
-- La condición «preliminar» siempre visible mientras el modelo no se acepte.
+- Secciones a todo el ancho, cada una con su color.
+- El mapa real y fotos de la ciudad con su crédito; nada de ilustraciones genéricas.
+- Superficies planas, sin sombras.
 
 ## Colors
 
-- **Verde esmeralda** (`plano`): acciones, enlaces y elemento activo.
-- **Tinta** (`ink`): texto, cabecera, pie y bordes fuertes.
-- **Blanco y gris claro** (`paper`, `wash`): fondo y franjas secundarias.
-- **Amarillo** (`warn`): advertencia de mapa preliminar y halo de foco.
+- **Magenta de señal** (`senal`): solo la acción principal.
+- **Azul de carta** (`plano`): enlaces y estado activo en pantallas claras.
+- **Tierra** (`tierra`): fondo de la carta, aviso de preliminar y módulo activo sobre tinta.
+- **Agua** (`agua`): ríos, franjas de ayuda y texto secundario sobre tinta.
+- **Tinta marina** (`ink`): texto, cabecera, pie y menú del panel.
 - **Rojo** (`mark`): errores.
 
-Las cinco clases del mapa son una rampa de un solo azul, de claro a oscuro. Los colores llegan con el mapa publicado; no se usan en la interfaz para otra cosa.
-
-**La regla del color con significado.** El verde se toca, el amarillo advierte, el azul es dato.
+**La regla del color con significado.** El magenta se toca, el amarillo es tierra o advertencia, los cinco azules son dato.
 
 ## Typography
 
-Atkinson Hyperlegible Next, autoalojada, elegida por legibilidad; su variante Mono para direcciones y código. Títulos en peso 800; cuerpo de 17 px; campos de 16 px como mínimo. Sin antetítulos sobre los encabezados.
+Atkinson Hyperlegible Next, autoalojada; Mono para direcciones y código. Títulos en peso 800 y grandes en la portada. Campos de 16 px como mínimo. Sin antetítulos.
 
 ## Layout
 
-Visor: en pantallas anchas, columna de consulta a la izquierda y mapa fijo a pantalla completa; en teléfono, título, botón, mapa, lectura y leyenda en ese orden. Panel técnico: columna de los seis módulos (18rem) y contenido de hasta 56rem; en teléfono la columna pasa a un menú «Módulos». Sin desplazamiento horizontal.
+Portada: carta de borde a borde con la cartela a la derecha (en teléfono, carta arriba y cartela encima de su borde). Visor: columna de consulta y mapa fijo. Panel: menú de los seis módulos sobre tinta (18rem) y contenido de hasta 56rem; en teléfono, menú «Módulos». Sin desplazamiento horizontal.
 
 ## Elevation & Depth
 
-Sin sombras. La jerarquía sale de bordes y fondos: 2px de tinta para lo importante, 1px `line` para separar.
+Sin sombras. La profundidad la dan los campos de color y los bordes.
 
 ## Shapes
 
-Radio de 4px (2px en insignias). Leyenda y escala en bloques rectangulares.
+Radio de 4px; círculos para los pasos y números de la portada. Cartela de doble filete.
 
 ## Components
 
-- **Botones:** alto mínimo 48px, texto en negrita; primario verde, secundario con borde de tinta.
-- **Campos:** borde de 2px en tinta; error en rojo con texto.
-- **Foco:** contorno de tinta con halo amarillo; dentro del mapa, marco interior de tinta.
-- **Lectura del punto:** nombre del nivel grande, «nivel N de 5», escala de cinco pasos y una frase que lo explica.
-- **Navegación por módulos:** número en cuadro, nombre y enlaces; el módulo activo en verde.
+- **Cartela:** caja blanca con borde doble de 6px en tinta, para el mensaje principal y el ECU 911.
+- **Botones:** 48px de alto; primario magenta, secundario con borde de tinta.
+- **Escala de niveles:** bloques de color contiguos con nombre, número y significado.
+- **Lectura del punto:** nivel grande, escala de cinco pasos y una frase.
+- **Foco:** contorno de tinta con halo amarillo.
 
 ## Do's and Don'ts
 
-- **Do** escribir para vecinos primero y poner el término técnico después.
+- **Do** dibujar la imagen principal con datos reales y rehacerla si cambia el mapa publicado.
 - **Do** acompañar cada color de clase con su nombre y número.
+- **Do** citar autor y licencia de cada foto.
 - **Don't** mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.
 - **Don't** presentar la susceptibilidad como alerta o pronóstico.
-- **Don't** usar sombras, degradados ni franjas de color en un solo lado.
+- **Don't** usar magenta para decorar.

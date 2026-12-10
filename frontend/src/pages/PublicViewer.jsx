@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { LocateFixed, LogIn, Phone } from 'lucide-react'
 import { ClassFilter, useClassFilter } from '../components/ClassFilter'
 import LayerMap from '../components/LayerMap'
@@ -9,7 +9,6 @@ import { SiteHeader, headerLink } from '../components/Shell'
 import { Empty, ListSkeleton, Notice, RefreshButton, useLoad } from '../components/ui'
 import { API_URL } from '../lib/env'
 import { CATEGORIES, fmtDate, fmtDay, fmtNumber } from '../lib/labels'
-import { MODULES } from '../lib/modules'
 import { classReader } from '../lib/pointClass'
 import { LAYER_STYLE } from '../lib/tiles'
 import { fetchGeometry, supabase, unwrap } from '../lib/supabase'
@@ -77,10 +76,24 @@ export default function PublicViewer() {
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 })
   }
 
+  // La portada puede pedir la ubicación directamente: se pide una vez, cuando el mapa ya se puede leer.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (!reader || params.get('ubicacion') !== '1') return
+    setParams({}, { replace: true })
+    locate()
+  }, [reader]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // En el teléfono la lectura queda debajo del mapa: al elegir un punto se acerca a la vista.
+  const readout = useRef(null)
+  useEffect(() => {
+    if (point && window.matchMedia('(max-width: 1023px)').matches) readout.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [point])
+
   return <div className="min-h-[100dvh]">
     <SiteHeader>
       <nav aria-label="Principal" className="flex items-center gap-1">
-        <a href="#como-funciona" className={headerLink}>Cómo funciona</a>
+        <Link to="/#como-funciona" className={headerLink}>Cómo funciona</Link>
         <Link to={session ? '/tecnico' : '/acceso'} className={headerLink}><LogIn size={18} aria-hidden="true" /><span className="max-sm:sr-only">{session ? 'Panel técnico' : 'Acceso técnico'}</span></Link>
       </nav>
     </SiteHeader>
@@ -91,10 +104,10 @@ export default function PublicViewer() {
 
     <main>
       <div className="lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="px-4 pb-4 pt-5 lg:col-start-1 lg:row-start-1 lg:px-6">
+        <div className="mb-4 bg-agua px-4 pb-5 pt-5 lg:col-start-1 lg:row-start-1 lg:mb-0 lg:px-6">
           <h1 className="text-[30px] font-extrabold sm:text-[36px]">{published.loading ? 'Inundaciones en Esmeraldas' : map ? '¿Qué tan propensa a inundarse es tu zona?' : 'Capas geográficas de Esmeraldas'}</h1>
           {map && <>
-            <p className="mt-2 text-muted">Acerca el mapa y toca tu calle, o usa tu ubicación.</p>
+            <p className="mt-2">Acerca el mapa y toca tu calle, o usa tu ubicación.</p>
             <button type="button" className="btn-primary mt-3 w-full sm:w-auto" onClick={locate} disabled={locating || !reader}>{locating ? <span className="spinner" aria-hidden="true" /> : <LocateFixed size={20} aria-hidden="true" />}Usar mi ubicación</button>
             {locationError && <p role="alert" className="mt-2 text-[15px] font-bold text-mark-ink">{locationError}</p>}
           </>}
@@ -111,7 +124,7 @@ export default function PublicViewer() {
           {published.error && <Notice kind="error">{published.error}</Notice>}
           {preview.error && <Notice kind="error">{preview.error}</Notice>}
           {map && <>
-            <PointReadout map={map} point={point} level={point && reader ? reader.read(point) : null} />
+            <div ref={readout}><PointReadout map={map} point={point} level={point && reader ? reader.read(point) : null} /></div>
             <ClassFilter classes={map.classes} colors={map.colors} filter={filter} />
             <OpacityControl value={opacity} onChange={setOpacity} />
           </>}
@@ -146,24 +159,7 @@ export default function PublicViewer() {
         </div>
       </div>
 
-      <section id="como-funciona" aria-labelledby="titulo-como" className="border-t-2 border-ink bg-wash">
-        <div className="mx-auto max-w-4xl px-4 py-12">
-          <h2 id="titulo-como" className="text-[26px] font-extrabold sm:text-[32px]">Cómo funciona</h2>
-          <p className="mt-2 max-w-[65ch] text-muted">El sistema tiene seis módulos. Del 1 al 5 van en orden, del dato al mapa; el 6 controla quién puede hacer cada cosa.</p>
-          <ol className="mt-7 border-t border-ink">
-            {MODULES.map((module) => <li key={module.number} className="grid gap-x-5 gap-y-2 border-b border-ink py-5 sm:grid-cols-[3rem_minmax(0,1fr)]">
-              <span aria-hidden="true" className="num grid h-10 w-10 place-items-center bg-ink text-lg font-extrabold text-white">{module.number}</span>
-              <div>
-                <h3 className="text-xl font-extrabold">{module.name}</h3>
-                <p className="mt-1 max-w-[65ch]">{module.plain}</p>
-                <p className="mt-1 max-w-[65ch] text-sm text-muted">{module.detail}</p>
-              </div>
-            </li>)}
-          </ol>
-        </div>
-      </section>
-
-      <section id="fiabilidad" aria-labelledby="titulo-fiabilidad" className="mx-auto max-w-4xl px-4 py-12">
+      <section id="fiabilidad" aria-labelledby="titulo-fiabilidad" className="border-t-2 border-ink"><div className="mx-auto max-w-4xl px-4 py-12">
         <h2 id="titulo-fiabilidad" className="text-[26px] font-extrabold sm:text-[32px]">Qué tan fiable es</h2>
         <div className="mt-3 max-w-[65ch] space-y-3">
           <p>El mapa compara unas zonas con otras: dice cuáles se parecen más a los lugares donde ya hubo inundaciones. <strong>No dice cuándo habrá una</strong>, ni la probabilidad real de que ocurra, y no usa datos de lluvia.</p>
@@ -174,7 +170,7 @@ export default function PublicViewer() {
           <summary className="cursor-pointer font-bold text-plano">Fuentes del modelo {map.number}, generado el {fmtDate(map.generated_at)}</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">{map.sources.map((s) => <li key={`${s.layer}-${s.source_date}`} className="break-words">{s.layer}: {s.source}{s.organization ? `, ${s.organization}` : ''} ({fmtDay(s.source_date)}). {s.license_terms}</li>)}</ul>
         </details>}
-      </section>
+      </div></section>
     </main>
 
     <footer className="pb-safe bg-ink text-white">

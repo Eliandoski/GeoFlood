@@ -27,7 +27,7 @@ export default function Publication() {
         <p className="mt-3">{data.map ? <>Mapa del <Link className="font-bold text-plano underline" to={`/tecnico/modelos/${data.map.model_id}`}>modelo {data.map.number}</Link> (publicado el {fmtDate(data.map.published_at)}).{data.map.accepted !== true && ' Se muestra como preliminar.'}</> : 'Ningún mapa publicado.'}</p>
         <ul className="mt-2 list-disc pl-5">{data.layers.map((l) => <li key={l.version_id}><Link className="text-plano underline" to={`/tecnico/capas/${l.version_id}`}>{l.layer_name}</Link> <span className="text-sm text-muted">· {CATEGORIES[l.category]?.label} · {fmtNumber(l.feature_count, 0)} entidades</span></li>)}</ul>
         {data.layers.length === 0 && <p className="mt-1 text-muted">Ninguna capa publicada.</p>}
-        <Link to="/" className="btn-secondary mt-4">Ver el visor público</Link>
+        <Link to="/mapa" className="btn-secondary mt-4">Ver el visor público</Link>
       </section>
 
       <section aria-labelledby="titulo-descargas">

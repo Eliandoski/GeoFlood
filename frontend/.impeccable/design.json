@@ -1,9 +1,14 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T00:00:00Z",
+  "generatedAt": "2026-12-10T00:00:00Z",
   "title": "Design System: GeoFlood-AI",
   "extensions": {
-    "breakpoints": [{ "name": "lg", "value": "1024px" }]
+    "breakpoints": [
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
   },
   "components": [
     {
@@ -12,15 +17,33 @@
       "refersTo": "button-primary",
       "description": "Acción principal de la pantalla.",
       "html": "<button class=\"ds-btn-primary\">Usar mi ubicación</button>",
-      "css": ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #00644B; color: #fff; font-weight: 700; } .ds-btn-primary:hover { background: #004C39; } .ds-btn-primary:focus-visible { outline: 3px solid #101716; box-shadow: 0 0 0 6px #FFD84D; }"
+      "css": ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #B8146C; color: #fff; font-weight: 700; } .ds-btn-primary:hover { background: #960F57; } .ds-btn-primary:focus-visible { outline: 3px solid #0E1B2C; box-shadow: 0 0 0 6px #F4C85A; }"
     }
   ],
   "narrative": {
-    "northStar": "Servicio público",
-    "overview": "Quien llega quiere saber algo de su calle, casi siempre desde el teléfono. El mapa va primero, las palabras son llanas y las advertencias se ven sin buscarlas. Nada decora: cada color y cada borde dicen algo.",
-    "keyCharacteristics": ["Mapa como protagonista; leyenda y lectura del punto junto a él.", "Superficies planas, esquinas casi rectas, bordes de tinta.", "La condición «preliminar» siempre visible mientras el modelo no se acepte."],
-    "rules": [{ "name": "La regla del color con significado", "body": "El verde se toca, el amarillo advierte, el azul es dato.", "section": "colors" }],
-    "dos": ["Do escribir para vecinos primero y poner el término técnico después.", "Do acompañar cada color de clase con su nombre y número."],
-    "donts": ["Don't mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.", "Don't presentar la susceptibilidad como alerta o pronóstico.", "Don't usar sombras, degradados ni franjas de color en un solo lado."]
+    "northStar": "Carta del río",
+    "overview": "La ciudad se presenta como una carta: tierra amarilla, agua turquesa y la susceptibilidad en cinco azules, como profundidades. La imagen principal es el propio mapa con datos reales. Las palabras siguen siendo llanas y la advertencia de «preliminar» se ve sin buscarla.",
+    "keyCharacteristics": [
+      "Secciones a todo el ancho, cada una con su color.",
+      "El mapa real y fotos de la ciudad con su crédito; nada de ilustraciones genéricas.",
+      "Superficies planas, sin sombras."
+    ],
+    "rules": [
+      {
+        "name": "La regla del color con significado",
+        "body": "El magenta se toca, el amarillo es tierra o advertencia, los cinco azules son dato.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do dibujar la imagen principal con datos reales y rehacerla si cambia el mapa publicado.",
+      "Do acompañar cada color de clase con su nombre y número.",
+      "Do citar autor y licencia de cada foto."
+    ],
+    "donts": [
+      "Don't mostrar un nivel sin decir que es preliminar cuando el modelo no está aceptado.",
+      "Don't presentar la susceptibilidad como alerta o pronóstico.",
+      "Don't usar magenta para decorar."
+    ]
   }
 }

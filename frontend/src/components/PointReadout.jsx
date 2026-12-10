@@ -1,7 +1,7 @@
 // Lectura del punto elegido: nivel, escala de cinco pasos y qué significa.
 import { fmtNumber } from '../lib/labels'
 
-const MEANING = [
+export const MEANING = [
   'Se parece poco a los lugares donde se han registrado inundaciones. Aun así puede inundarse.',
   'Se parece algo menos que otras zonas a los lugares con inundaciones registradas.',
   'Tiene un parecido intermedio con los lugares donde se han registrado inundaciones.',

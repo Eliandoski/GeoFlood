@@ -34,7 +34,7 @@ try {
     // Dos páginas, como entrega la base una capa densa.
     return reply(route, after === -1 ? { type: 'FeatureCollection', next: 0, features: [square(-79.662)] } : { type: 'FeatureCollection', next: null, features: [square(-79.645)] })
   })
-  await page.goto(`${BASE}/`)
+  await page.goto(`${BASE}/mapa`)
   await page.getByText(layer.layer_name).waitFor()
   await page.locator('.leaflet-overlay-pane path').nth(1).waitFor()
   assert.deepEqual(asked, [-1, 0])

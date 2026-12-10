@@ -279,7 +279,7 @@ try {
     await phone.goto(`${BASE}/tecnico/importar`)
     await phone.locator('#file').waitFor()
     await noHorizontalScroll(phone)
-    await phone.goto(`${BASE}/`)
+    await phone.goto(`${BASE}/mapa`)
     await visibleText(phone, 'Capas publicadas')
     await noHorizontalScroll(phone)
     await phone.context().close()
@@ -350,7 +350,7 @@ try {
 
   await check('Visor público sin cuenta: el material de prueba no aparece', async () => {
     const visitor = await newPage(browser)
-    await visitor.goto(`${BASE}/`)
+    await visitor.goto(`${BASE}/mapa`)
     await visibleText(visitor, 'Capas publicadas')
     await visitor.waitForLoadState('networkidle')
     assert.equal(await visitor.getByText(RUN).count(), 0)
