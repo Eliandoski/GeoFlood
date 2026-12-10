@@ -1,0 +1,2 @@
+carta.jpg   Generada por scripts/verify/portada.mjs con el mapa publicado del proyecto y datos de OpenStreetMap
+            (calles, agua y costa) © colaboradores de OpenStreetMap, ODbL. Rehacerla si cambia el mapa publicado.

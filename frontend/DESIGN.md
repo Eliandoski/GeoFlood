@@ -61,7 +61,7 @@ components:
 
 Un servicio público ordenado y fácil: fondo claro, tinta marina, verde azulado para actuar y la susceptibilidad en cinco azules. La portada y el panel comparten colores, logo, botones y superficies.
 
-- Sin fotos ni imágenes decorativas (pedido del usuario): la portada muestra datos reales del mapa publicado.
+- Sin fotos (pedido del usuario). La única imagen es el mapa de la portada, dibujado con datos reales.
 - Esquinas redondeadas y sombra suave.
 
 ## Colors
@@ -81,15 +81,15 @@ Atkinson Hyperlegible Next, autoalojada; Mono para direcciones y código. Títul
 
 ## Layout
 
-Portada: titular y botones a la izquierda, barras de superficie por nivel a la derecha (en teléfono, apilados y con botón fijo abajo al bajar). Visor: columna de consulta y mapa fijo. Panel: menú de los seis módulos sobre tinta (17rem) y contenido de hasta 64rem; en teléfono, menú «Módulos». Acceso: franja de tinta y formulario en dos columnas. Sin desplazamiento horizontal.
+Portada: titular y botones a la izquierda, mapa a la derecha (en teléfono, apilados y con botón fijo abajo al bajar). Visor: columna de consulta y mapa fijo. Panel: menú de los seis módulos sobre tinta (17rem) y contenido de hasta 64rem; en teléfono, menú «Módulos». Acceso: franja de tinta y formulario en dos columnas. Sin desplazamiento horizontal.
 
 ## Elevation & Depth
 
-Dos sombras: `suave` para botones, paneles y controles del mapa; `elevada` para la tarjeta de datos de la portada.
+Dos sombras: `suave` para botones, paneles y controles del mapa; `elevada` para el mapa de la portada.
 
 ## Shapes
 
-Radio de 8px en campos, 12px en botones, 16px en paneles y mapa, 24px en las tarjetas grandes de la portada. Etiquetas en píldora.
+Radio de 8px en campos, 12px en botones, 16px en paneles y mapa, 24px en el mapa y las tarjetas grandes de la portada. Etiquetas en píldora.
 
 ## Components
 
@@ -102,9 +102,10 @@ Radio de 8px en campos, 12px en botones, 16px en paneles y mapa, 24px en las tar
 
 ## Do's and Don'ts
 
-- **Do** tomar las cifras de la portada del mapa publicado, nunca escribirlas a mano.
+- **Do** rehacer el mapa de la portada si cambia el mapa publicado.
+- **Do** mantener «© OpenStreetMap» en una esquina del mapa (lo exige su licencia).
 - **Do** acompañar cada color de clase con su nombre y número.
 - **Do** decir «Dato preliminar» junto al nivel de un punto cuando el modelo no está aceptado.
-- **Don't** añadir fotos ni imágenes.
+- **Don't** añadir fotos.
 - **Don't** presentar la susceptibilidad como alerta o pronóstico.
 - **Don't** abrir la portada ni el mapa con recuadros de advertencia; los límites van en la lectura del punto, las preguntas y la sección de fiabilidad.

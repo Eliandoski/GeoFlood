@@ -33,7 +33,6 @@ export default function Landing() {
   const { session } = useAuth()
   const { data: map } = useLoad(() => unwrap(supabase.rpc('published_map')), [])
   const colors = map?.colors || COLORS
-  const widest = Math.max(1, ...(map?.classes || []).map((c) => c.pct))
 
   // En el teléfono, la acción principal acompaña cuando los botones de arriba ya no se ven.
   const actions = useRef(null)
@@ -72,25 +71,14 @@ export default function Landing() {
               {['Gratis y sin cuenta', 'Cuadros de 12,5 metros', 'Se ve en el teléfono'].map((fact) => <li key={fact} className="flex items-center gap-1.5"><Check size={18} className="text-plano" aria-hidden="true" />{fact}</li>)}
             </ul>
           </div>
-          <figure className="rounded-3xl bg-white p-5 shadow-elevada sm:p-8">
-            <figcaption>
-              <h2 className="text-2xl font-extrabold leading-tight">La ciudad por niveles</h2>
-              <p className="mt-1 text-[15px] text-muted">Qué parte del área del mapa cae en cada uno.</p>
+          <figure className="relative">
+            <img src="/img/carta.jpg" width="1800" height="1800" fetchPriority="high" alt="Mapa de la ciudad de Esmeraldas entre el océano Pacífico, el río Esmeraldas y el río Teaone, con las zonas urbanas en cinco tonos de azul según su susceptibilidad a inundarse." className="aspect-square w-full rounded-3xl object-cover shadow-elevada sm:aspect-[5/4] lg:aspect-square" />
+            <figcaption className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/95 p-3 shadow-suave sm:inset-x-auto sm:right-4 sm:w-72">
+              <span className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">{colors.map((color) => <span key={color} className="flex-1" style={{ background: color }} />)}</span>
+              <span className="mt-1.5 flex justify-between text-sm font-bold"><span>Muy baja</span><span>Muy alta</span></span>
+              <span className="block text-sm text-muted">Susceptibilidad a inundarse</span>
             </figcaption>
-            <ol className="mt-6 space-y-4">
-              {NAMES.map((name, i) => {
-                const row = map?.classes?.find((c) => c.class === i + 1)
-                return <li key={name}>
-                  <p className="flex items-baseline justify-between gap-3">
-                    <span className="font-bold">{i + 1}. {name}</span>
-                    {row && <span className="num text-[15px] text-muted">{fmtNumber(row.pct, 1)} % · {fmtNumber(row.area_km2, 2)} km²</span>}
-                  </p>
-                  <span aria-hidden="true" className="mt-1.5 block h-3.5 rounded-full bg-wash">
-                    {row && <span className="block h-full rounded-full" style={{ width: `${(100 * row.pct) / widest}%`, background: colors[i] }} />}
-                  </span>
-                </li>
-              })}
-            </ol>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="absolute right-3 top-3 rounded-md bg-white/85 px-1.5 text-xs text-muted">© OpenStreetMap</a>
           </figure>
         </div>
       </section>
