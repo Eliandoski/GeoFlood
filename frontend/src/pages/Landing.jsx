@@ -33,6 +33,7 @@ export default function Landing() {
   const { session } = useAuth()
   const { data: map } = useLoad(() => unwrap(supabase.rpc('published_map')), [])
   const colors = map?.colors || COLORS
+  const widest = Math.max(1, ...(map?.classes || []).map((c) => c.pct))
 
   // En el teléfono, la acción principal acompaña cuando los botones de arriba ya no se ven.
   const actions = useRef(null)
@@ -71,13 +72,25 @@ export default function Landing() {
               {['Gratis y sin cuenta', 'Cuadros de 12,5 metros', 'Se ve en el teléfono'].map((fact) => <li key={fact} className="flex items-center gap-1.5"><Check size={18} className="text-plano" aria-hidden="true" />{fact}</li>)}
             </ul>
           </div>
-          <figure className="relative">
-            <img src="/img/carta.jpg" width="1800" height="1800" fetchPriority="high" alt="Mapa de la ciudad de Esmeraldas entre el océano Pacífico, el río Esmeraldas y el río Teaone, con las zonas urbanas en cinco tonos de azul según su susceptibilidad a inundarse." className="aspect-square w-full rounded-3xl object-cover shadow-elevada sm:aspect-[5/4] lg:aspect-square" />
-            <figcaption className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/95 p-3 shadow-suave sm:inset-x-auto sm:right-4 sm:w-72">
-              <span className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">{colors.map((color) => <span key={color} className="flex-1" style={{ background: color }} />)}</span>
-              <span className="mt-1.5 flex justify-between text-sm font-bold"><span>Muy baja</span><span>Muy alta</span></span>
-              <span className="block text-sm text-muted">Susceptibilidad a inundarse</span>
+          <figure className="rounded-3xl bg-white p-5 shadow-elevada sm:p-8">
+            <figcaption>
+              <h2 className="text-2xl font-extrabold leading-tight">La ciudad por niveles</h2>
+              <p className="mt-1 text-[15px] text-muted">Qué parte del área del mapa cae en cada uno.</p>
             </figcaption>
+            <ol className="mt-6 space-y-4">
+              {NAMES.map((name, i) => {
+                const row = map?.classes?.find((c) => c.class === i + 1)
+                return <li key={name}>
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="font-bold">{i + 1}. {name}</span>
+                    {row && <span className="num text-[15px] text-muted">{fmtNumber(row.pct, 1)} % · {fmtNumber(row.area_km2, 2)} km²</span>}
+                  </p>
+                  <span aria-hidden="true" className="mt-1.5 block h-3.5 rounded-full bg-wash">
+                    {row && <span className="block h-full rounded-full" style={{ width: `${(100 * row.pct) / widest}%`, background: colors[i] }} />}
+                  </span>
+                </li>
+              })}
+            </ol>
           </figure>
         </div>
       </section>
@@ -100,31 +113,14 @@ export default function Landing() {
       </section>
 
       <section aria-labelledby="titulo-pasos" className="bg-wash">
-        <div className={`${wrap} grid gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:items-center`}>
-          <div>
-            <h2 id="titulo-pasos" className={title}>Encuentra tu calle en tres pasos</h2>
-            <ol className="mt-8 space-y-6">
-              {STEPS.map(([Icon, name, detail], i) => <li key={name} className="flex gap-4">
-                <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-plano shadow-suave"><Icon size={23} /></span>
-                <div><h3 className="text-xl font-extrabold">{i + 1}. {name}</h3><p className="mt-1 max-w-[44ch] text-muted">{detail}</p></div>
-              </li>)}
-            </ol>
-          </div>
-          <figure>
-            <img src="/img/puerto-960.jpg" srcSet="/img/puerto-960.jpg 960w, /img/puerto-1920.jpg 1920w" sizes="(min-width: 1024px) 560px, 100vw" width="1920" height="1014" loading="lazy" alt="Lanchas amarradas en el puerto pesquero artesanal de Esmeraldas." className="aspect-[4/3] w-full rounded-3xl object-cover shadow-elevada" />
-            <figcaption className="mt-2 text-sm text-muted">Puerto pesquero artesanal. Foto: Agencia de Noticias ANDES, CC BY-SA 2.0.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section aria-labelledby="titulo-ciudad" className="relative isolate">
-        <img src="/img/atardecer-1920.jpg" srcSet="/img/atardecer-960.jpg 960w, /img/atardecer-1920.jpg 1920w" sizes="100vw" width="1920" height="1080" loading="lazy" alt="Atardecer en la playa de Las Palmas, Esmeraldas." className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_85%]" />
-        <div className="bg-gradient-to-t from-ink/95 via-ink/40 to-transparent">
-          <div className={`${wrap} flex min-h-[70dvh] flex-col justify-end py-10 text-white sm:py-14`}>
-            <h2 id="titulo-ciudad" className={title}>Una ciudad entre el mar y dos ríos</h2>
-            <p className="mt-3 max-w-[56ch] text-lg">Esmeraldas está entre el océano Pacífico, el río Esmeraldas y el río Teaone. Este proyecto compara unas calles con otras para saber dónde mirar primero.</p>
-            <p className="mt-5 text-sm text-white/75">Playa Las Palmas. Foto: Andrés Medina, CC0.</p>
-          </div>
+        <div className={`${wrap} py-14 sm:py-20`}>
+          <h2 id="titulo-pasos" className={title}>Encuentra tu calle en tres pasos</h2>
+          <ol className="mt-9 grid gap-8 md:grid-cols-3">
+            {STEPS.map(([Icon, name, detail], i) => <li key={name} className="flex gap-4 md:block">
+              <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-plano shadow-suave"><Icon size={23} /></span>
+              <div className="md:mt-4"><h3 className="text-xl font-extrabold">{i + 1}. {name}</h3><p className="mt-1 max-w-[44ch] text-muted">{detail}</p></div>
+            </li>)}
+          </ol>
         </div>
       </section>
 
@@ -175,7 +171,6 @@ export default function Landing() {
     <footer className="pb-safe bg-ink text-white">
       <div className={`${wrap} space-y-2 py-9 text-[15px] ${away ? 'max-md:pb-24' : ''}`}>
         <p>GeoFlood-AI · Proyecto académico sobre la ciudad de Esmeraldas, Ecuador.</p>
-        <p className="text-white/70">Mapa de la portada con calles, ríos y costa © colaboradores de <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> (ODbL). Fotos: <a className="underline" href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a>.</p>
       </div>
     </footer>
 

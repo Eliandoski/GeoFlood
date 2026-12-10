@@ -24,11 +24,11 @@ export default function Login() {
   }
 
   return <div className="min-h-[100dvh] bg-wash lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-    <div className="relative isolate h-44 lg:h-auto">
-      <img src="/img/atardecer-1920.jpg" srcSet="/img/atardecer-960.jpg 960w, /img/atardecer-1920.jpg 1920w" sizes="(min-width: 1024px) 55vw, 100vw" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%]" />
-      <div className="flex h-full flex-col justify-between bg-gradient-to-t from-ink/90 via-ink/25 to-ink/60 p-5 lg:p-10">
-        <Link to="/" aria-label="GeoFlood Esmeraldas, inicio"><Brand onDark /></Link>
-        <p className="max-w-[30ch] text-2xl font-extrabold leading-tight text-white max-lg:hidden">Datos, modelos y mapas de inundación de Esmeraldas.<span className="mt-3 block text-sm font-normal text-white/75">Playa Las Palmas. Foto: Andrés Medina, CC0.</span></p>
+    <div className="flex flex-col justify-between gap-8 bg-ink p-5 lg:p-10">
+      <Link to="/" aria-label="GeoFlood Esmeraldas, inicio"><Brand onDark /></Link>
+      <div className="max-lg:hidden">
+        <p className="max-w-[24ch] text-[34px] font-extrabold leading-tight text-white">Datos, modelos y mapas de inundación de Esmeraldas.</p>
+        <span aria-hidden="true" className="mt-8 flex h-3 max-w-sm overflow-hidden rounded-full">{['#86b6ef', '#5598e7', '#2a78d6', '#1c5cab', '#0d366b'].map((color) => <span key={color} className="flex-1" style={{ background: color }} />)}</span>
       </div>
     </div>
     <main className="rise mx-auto w-full max-w-md self-center px-4 py-8">

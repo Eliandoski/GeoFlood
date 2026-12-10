@@ -24,8 +24,7 @@
     "northStar": "Agua clara",
     "overview": "Un servicio público ordenado y fácil: fondo claro, tinta marina, verde azulado para actuar y la susceptibilidad en cinco azules. La portada y el panel comparten colores, logo, botones y superficies.",
     "keyCharacteristics": [
-      "La imagen principal es el propio mapa con datos reales.",
-      "Fotos de la ciudad, nítidas y con su crédito; nada de ilustraciones genéricas.",
+      "Sin fotos ni imágenes decorativas: la portada muestra datos reales del mapa publicado.",
       "Esquinas redondeadas y sombra suave."
     ],
     "rules": [
@@ -36,12 +35,12 @@
       }
     ],
     "dos": [
-      "Do dibujar la imagen principal con datos reales y rehacerla si cambia el mapa publicado.",
+      "Do tomar las cifras de la portada del mapa publicado, nunca escribirlas a mano.",
       "Do acompañar cada color de clase con su nombre y número.",
-      "Do citar autor y licencia de cada foto.",
       "Do decir «Dato preliminar» junto al nivel de un punto cuando el modelo no está aceptado."
     ],
     "donts": [
+      "Don't añadir fotos ni imágenes.",
       "Don't presentar la susceptibilidad como alerta o pronóstico.",
       "Don't abrir la portada ni el mapa con recuadros de advertencia."
     ]

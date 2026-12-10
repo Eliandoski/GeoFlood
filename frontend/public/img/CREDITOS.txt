@@ -1,5 +1,0 @@
-carta.jpg           Generada por scripts/verify/portada.mjs con el mapa publicado del proyecto y datos de OpenStreetMap
-                    (calles, agua y costa) © colaboradores de OpenStreetMap, ODbL. Rehacerla si cambia el mapa publicado.
-puerto-*.jpg        «PUERTO PESQUERO ARTESANAL ESMERALDAS (20308385815)», Agencia de Noticias ANDES, CC BY-SA 2.0.
-atardecer-*.jpg     «Playa Las Palmas, Esmeraldas, Ecuador (Unsplash)», Andrés Medina, CC0.
-Las fotos vienen de Wikimedia Commons, reducidas a 960 y 1920 px de ancho, sin otros cambios.
